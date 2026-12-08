@@ -67,6 +67,12 @@ nav.tabs button.on span{filter:none;opacity:1;transform:scale(1.12)}
 /* campus */
 .cbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:#fff;border-bottom:2px solid var(--line);font-weight:700;font-size:14px;flex-wrap:wrap}
 .cbar b{font-size:17px}
+.cbar.cinc{background:#fffaf0;gap:5px 6px;padding-top:6px;padding-bottom:6px;font-size:12.5px;justify-content:flex-start}
+.cinc:empty{display:none}
+.ichip{background:#fff;border:2px solid var(--line);border-radius:99px;padding:0 8px;white-space:nowrap}
+.ichip.ok{border-color:var(--green);background:#eef9e6}
+.ichip b{font-size:14px}
+.inote{flex-basis:100%;color:var(--muted);font-size:12px;font-weight:500}
 .hint0{position:absolute;left:260px;top:200px;max-width:340px;background:#fff;border:3px solid var(--star);border-radius:22px;padding:14px 18px;font-weight:900;font-size:17px;z-index:100;box-shadow:0 4px 0 #e8c25a}
 .devs{display:flex;gap:6px;flex-wrap:wrap}
 .bell{display:inline-block;background:#ffe9a8;border-radius:99px;padding:2px 10px;margin-right:8px;font-size:13px;font-weight:900}
@@ -293,6 +299,7 @@ input[type=date]{font:inherit;font-size:16px;border:1.5px solid #cfd8e3;border-r
   <section id="today" class="view on"></section>
   <section id="campus" class="view">
     <div class="cbar"><span id="pop"></span></div>
+    <div class="cbar cinc" id="inc"></div>
     <div class="mapwrap" id="wrap"><div class="mapin"><div id="map"></div></div></div>
     <button class="fab" id="fab">＋ 建造</button>
     <div class="placebar" id="placebar"><span id="pbtxt"></span><button class="btn ghostbtn" id="pbcancel">取消</button><button class="btn" id="pbok">蓋在這裡</button></div>
@@ -417,7 +424,7 @@ function seed(demo){
   }
   return st;
 }
-function ensure(st){st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
+function ensure(st){st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;if(st.incRate===undefined)st.incRate=10;if(st.incCap===undefined)st.incCap=100;if(st.weekStart===undefined)st.weekStart=1;if(!st.settleTime)st.settleTime='00:00';st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return ensure(JSON.parse(t))}catch(e){}return ensure(seed(true))}
 let S=load();
 function logStar(d,text){const e={d,text:String(text),at:new Date().toISOString()};S.starLog.push(e);if(S.starLog.length>300)S.starLog.splice(0,S.starLog.length-300);if(CLOUD&&CLOUD.ready)F.addDoc(F.collection(CLOUD.ref,'logs'),{...e,by:CLOUD.user.uid}).catch(err=>console.warn(err))}
@@ -689,7 +696,8 @@ applyZoom(1);
 const npcs=[];
 let view='today',mode=null,ghost=null,buildTab='植物';
 const bEl=id=>mapEl.querySelector(`.bld[data-id="${id}"]`);
-function place(el,c,r,w,h){el.style.left=c*CELL+'px';el.style.top=r*CELL+'px';el.style.width=w*CELL+'px';el.style.height=h*CELL+'px';el.style.zIndex=(r+h)*CELL}
+const FLAT_T=['sandbox','playground','court','track'];/* 地面型設施：畫在最底層，人物會走在上面 */
+function place(el,c,r,w,h){el.style.left=c*CELL+'px';el.style.top=r*CELL+'px';el.style.width=w*CELL+'px';el.style.height=h*CELL+'px';el.style.zIndex=FLAT_T.includes(el.dataset.type)?1:(r+h)*CELL}
 function bldEl(b){const c=CAT[b.type],el=document.createElement('div');el.className='bld';el.dataset.id=b.id;el.dataset.type=b.type;place(el,b.c,b.r,c.w,c.h);el.innerHTML=svgFor(b.type,b.level);return el}
 function gatePt(){const g=S.campus.buildings.find(b=>b.type==='gate');return {x:(g.c+1)*CELL,y:(g.r+1)*CELL-4}}
 function makeNPC(p,x,y){
@@ -723,6 +731,7 @@ function renderCbar(){
   const per=periodNow(),f=x=>x[0]+':'+pad(x[1]),raw=curPhase();
   const status=phaseNow==='class'?`<span class="bell">上課中${per&&!forcePhase?` ${tshow(per[0])}–${tshow(per[1])}`:''}</span>`:phaseNow==='lunch'?`<span class="bell">午休時間 ${tshow(S.schedule.lunch[0])}–${tshow(S.schedule.lunch[1])}</span>`:raw!=='free'?`<span class="bell off">${raw==='class'?'上課':'午休'}時間（還沒有教室）</span>`:'<span class="bell off">下課時間</span>';
   $('#pop').innerHTML=`${status}<b>全校 ${pop+st} 人</b>　老師 ${t}・學生 ${n-t}${staffN.pr?'・校長 1':''}${staffN.pe?'・體育老師 1':''}${staffN.gd?'・警衛 1':''}${staffN.nurse?'・護理師 1':''}${staffN.clean?'・清潔工 1':''}${pop>S.maxPpl?`（學生老師畫面顯示 ${S.maxPpl} 人）`:''}`;
+  renderInc();
   if($('#clsbtn'))$('#clsbtn').textContent=({class:'測試：上課',lunch:'測試：午休',free:'測試：下課'})[forcePhase]||'時間：依時鐘';
 }
 function startHint(){let h=$('#hint0');const need=!S.campus.buildings.some(b=>CAT[b.type].ppl);if(need&&!h){h=document.createElement('div');h.id='hint0';h.className='hint0';h.textContent='按「＋ 建造」，在「教學」裡蓋第一間教室，老師和同學就會來上學喔！';mapEl.appendChild(h)}else if(!need&&h)h.remove()}
@@ -928,7 +937,58 @@ $('#rewards').addEventListener('click',e=>{
 });
 
 /* ---------- week ---------- */
-function weekOf(base){const dow=(base.getDay()+6)%7;return [...Array(7)].map((_,i)=>{const d=new Date(base);d.setHours(12,0,0,0);d.setDate(base.getDate()-dow+i);return d})}
+
+/* ---------- campus income (weekly settlement) ---------- */
+let LOCALMODE=false,incBusy=false;
+const WDI='日一二三四五六';
+const spentOf=b=>{const c=CAT[b.type];let t=0;for(let i=0;i<b.level;i++)t+=c.cost[i]||0;return t};
+const totalSpent=()=>S.campus.buildings.reduce((a,b)=>a+spentOf(b),0);
+const incomeNow=()=>{const sp=totalSpent();return sp>0?Math.min(Math.floor((sp*S.incRate+99)/100),S.incCap):0};
+function cycleEnd(start){const e=new Date(start);e.setDate(e.getDate()+7);const t=(S.settleTime||'00:00').split(':');e.setHours(+t[0]||0,+t[1]||0,0,0);return e}
+const dnum=d=>Number(dkey(d).replace(/-/g,''));
+const fromNum=n=>{const t=String(n);return new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),12,0,0)};
+function renderInc(){
+  const el=$('#inc');if(!el)return;
+  const days=weekOf(new Date()),c=weekCount(days,true),rate=c.plan?Math.floor(c.done*100/c.plan):0,ok=c.plan>0&&c.done*100>=c.plan*80,e=cycleEnd(days[0]);
+  el.innerHTML=`<span class="ichip">🏗️ 花費 <b>★${totalSpent()}</b></span><span class="ichip ${ok?'ok':''}">📅 這週達成率 <b>${rate}%</b></span><span class="ichip">💰 每週收益 <b>★${incomeNow()}</b></span><span class="inote">${ok?'這週已達標 80%':'要 80% 才有收益'}・${e.getMonth()+1}/${e.getDate()} 週${WDI[e.getDay()]} ${e.getHours()}:${pad(e.getMinutes())} 結算</span>`;
+}
+/* write one record into bonusGiven; in the cloud it is a transaction so two phones can never pay the same week twice */
+async function claimKey(key,value,stars,text){
+  if(CLOUD&&CLOUD.ready){
+    const ok=await F.runTransaction(CLOUD.db,async tx=>{const snap=await tx.get(CLOUD.ref),d=snap.data()||{};if(d.bonusGiven&&d.bonusGiven[key]!==undefined)return false;const up={['bonusGiven.'+key]:value};if(stars)up.stars=F.increment(stars);tx.update(CLOUD.ref,up);return true});
+    if(!ok)return false;
+    if(S.bonusGiven[key]===undefined){S.bonusGiven[key]=value;S.stars+=stars;setBase()}
+    if(stars)logStar(stars,text);
+    renderStars();return true;
+  }
+  S.bonusGiven[key]=value;S.stars+=stars;if(stars)logStar(stars,text);save();renderStars();return true;
+}
+async function payCycle(s){
+  const key='c_'+dkey(s),days=[...Array(7)].map((_,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);return d});
+  const c=weekCount(days,false),ok=c.plan>0&&c.done*100>=c.plan*80,amt=ok?incomeNow():0,a=days[0],b=days[6];
+  const text=`校園收益（${a.getMonth()+1}/${a.getDate()}–${b.getMonth()+1}/${b.getDate()} 那週，達成率 ${c.plan?Math.floor(c.done*100/c.plan):0}%）`;
+  const got=await claimKey(key,amt,amt,text);return got?amt:null;
+}
+async function settleIncome(){
+  if(incBusy||!(LOCALMODE||(CLOUD&&CLOUD.ready)))return;incBusy=true;
+  try{
+    const now=new Date(),cur=weekOf(now)[0];
+    if(S.bonusGiven.cfrom===undefined){await claimKey('cfrom',dnum(cur),0,'');return}
+    const from=fromNum(S.bonusGiven.cfrom),list=[];
+    for(let i=1;i<=8;i++){const s=new Date(cur);s.setDate(s.getDate()-7*i);if(dkey(s)<dkey(from))break;list.push(s)}
+    list.reverse();let total=0,n=0;
+    for(const s of list){if(now<cycleEnd(s)||S.bonusGiven['c_'+dkey(s)]!==undefined)continue;const r=await payCycle(s);if(r){total+=r;n++}}
+    if(total>0)incomeCelebrate(total,n);
+  }catch(e){console.warn('income',e)}finally{incBusy=false}
+}
+function incomeCelebrate(total,n){
+  if(document.body.classList.contains('pmode')){toast(`校園收益 +${total} 顆星星已發給孩子`);return}
+  $('#celT').textContent='校園收益來了！';$('#celP').textContent=n>1?`校園這幾週一共賺了 ${total} 顆星星`:`校園這週賺了 ${total} 顆星星，可以拿去蓋新設施喔`;
+  setTimeout(()=>$('#cel').classList.add('on'),300);
+}
+setInterval(settleIncome,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleIncome()});
+function weekOf(base){const dow=(base.getDay()-S.weekStart+7)%7;return [...Array(7)].map((_,i)=>{const d=new Date(base);d.setHours(12,0,0,0);d.setDate(base.getDate()-dow+i);return d})}
 function weekCount(days,toToday){const tk=dkey(new Date());let done=0,plan=0;days.forEach(d=>{const k=dkey(d);if(toToday&&k>tk)return;const r=S.checkins[k]||{};actH().forEach(h=>{if(h.days.includes(d.getDay())){plan++;if(r[h.id])done++}})});return {done,plan}}
 /* daily 100% bonus: stored in bonusGiven as d_YYYY-MM-DD (no extra permission needed for the child device) */
 function checkDayBonus(date){
@@ -1017,7 +1077,7 @@ function pHist(){
   $('#p-hist').innerHTML=`<div class="inner"><div class="pcard"><div class="datenav"><button class="sbtn" data-pa="mon" data-d="-1">‹</button><b>${y} 年 ${m+1} 月</b><button class="sbtn" data-pa="mon" data-d="1">›</button></div><div class="cal">${cells}</div><p class="note" style="font-size:13px">顏色越深代表那天完成得越多，點日期可以看細節或補打。</p></div><div class="pcard"><h3>最近的星星紀錄</h3>${log||'<p class="note">還沒有紀錄。</p>'}</div></div>`;
 }
 /* weekly review */
-function wDays(off){const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow+off*7);return [...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d})}
+function wDays(off){const now=new Date(),dow=(now.getDay()-S.weekStart+7)%7,mon=new Date(now);mon.setDate(now.getDate()-dow+off*7);return [...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d})}
 function wStats(days){const tk=dkey(new Date());return actH().map(h=>{let done=0,plan=0;const ts=[];days.forEach(d=>{const k=dkey(d);if(k>tk)return;if(h.days.includes(d.getDay()))plan++;const r=(S.checkins[k]||{})[h.id];if(r){done++;if(r.by!=='parent'){const t=new Date(r.at);ts.push(t.getHours()*60+t.getMinutes())}}});return {h,done,plan,rate:plan?done/plan:0,avg:ts.length?Math.round(ts.reduce((a,b)=>a+b)/ts.length):null}})}
 let rvMode='week',rgFrom=null,rgTo=null;
 function dayList(a,b){const out=[];const d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00');while(d<=e&&out.length<400){out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
@@ -1166,7 +1226,7 @@ async function makeReport(kind){
   const d1=sd.rows.length-1;
   let w0=-1,w1=-1,weekRows=[];
   if(N>14){const seen={};days.forEach(d=>{const wk=dkey(weekOf(d)[0]);(seen[wk]=seen[wk]||[]).push(d)});weekRows=Object.entries(seen).map(([wk,ds])=>{const s2=wStats(ds),c=s2.reduce((a,x)=>a+x.done,0),p=s2.reduce((a,x)=>a+x.plan,0);const m=new Date(wk+'T12:00:00');return {lab:`${m.getMonth()+1}/${m.getDate()} 週`,c,p,rate:p?c/p:null}});
-    addRow(sd,[]);addRow(sd,[{v:'每週完成率',s:11}]);addRow(sd,[{v:'週次（週一）',s:1},{v:'完成',s:1},{v:'應做',s:1},{v:'完成率',s:1}]);w0=sd.rows.length;weekRows.forEach(w=>addRow(sd,[{v:w.lab,s:10},{v:w.c,s:10},{v:w.p,s:10},{v:w.rate,s:2}]));w1=sd.rows.length-1}
+    addRow(sd,[]);addRow(sd,[{v:'每週完成率',s:11}]);addRow(sd,[{v:`週次（週${'日一二三四五六'[S.weekStart]}起）`,s:1},{v:'完成',s:1},{v:'應做',s:1},{v:'完成率',s:1}]);w0=sd.rows.length;weekRows.forEach(w=>addRow(sd,[{v:w.lab,s:10},{v:w.c,s:10},{v:w.p,s:10},{v:w.rate,s:2}]));w1=sd.rows.length-1}
   /* ---- 圖表 sheet ---- */
   const sc=newSheet('圖表',[16,14,14,14,14,14,14,14,14]);sc.noGrid=true;
   addRow(sc,[{v:`${childN}的${title}`,s:3}],32);sc.merges.push('A1:I1');
@@ -1202,7 +1262,7 @@ async function makeReport(kind){
   if(!reds.length)addRow(sr,[{v:'這段時間沒有兌換紀錄',s:9}]);
   /* ---- 筆記與復盤 ---- */
   const sn=newSheet('筆記與復盤',[14,36,36,36]);
-  addRow(sn,[{v:'每週復盤',s:11}]);addRow(sn,[{v:'週次（週一）',s:1},{v:'這週做得好的',s:1},{v:'要調整的安排',s:1},{v:'孩子想說的話',s:1}]);
+  addRow(sn,[{v:'每週復盤',s:11}]);addRow(sn,[{v:`週次（週${'日一二三四五六'[S.weekStart]}起）`,s:1},{v:'這週做得好的',s:1},{v:'要調整的安排',s:1},{v:'孩子想說的話',s:1}]);
   const wks=[...new Set(days.map(d=>dkey(weekOf(d)[0])))];let nr=0;
   wks.forEach(wk=>{const R=S.reviews[wk];if(!R||!(R.wentWell||R.toAdjust||R.childSays))return;nr++;const m=new Date(wk+'T12:00:00');addRow(sn,[{v:`${m.getMonth()+1}/${m.getDate()} 週`,s:5},{v:R.wentWell||'',s:5},{v:R.toAdjust||'',s:5},{v:R.childSays||'',s:5}])});
   if(!nr)addRow(sn,[{v:'這段時間還沒有寫每週復盤',s:9}]);
@@ -1237,7 +1297,7 @@ const CHANGELOG=[
   {v:'1.01',date:'2026-11-30',kind:'小改版',items:['新增每日達成率 100% 獎勵：當天排定的習慣全部完成，自動多給星星（預設 3 顆）','家長在「設定 → 達成獎勵」可以分別設定每日和全週的獎勵星星數，並查看已發的獎勵','孩子的「今天」畫面會提示每日獎勵，拿到時跳出慶祝畫面']},
   {v:'1.00',date:'2026-11-27',kind:'正式版',items:['孩子畫面：今天打卡（記錄打卡時間）、我的校園（模擬校園、可縮放）、獎勵商店、這週達成率','家長畫面：總覽、紀錄月曆、每週復盤與自訂日期區間、Excel 報表匯出','設定：習慣與自訂時段、獎勵、星星調整、達成獎勵、作息時間、校園人數、家庭成員與邀請碼','雲端同步（Firebase）與訪客單機模式','新增「版本」頁，開始記錄版本']}
 ];
-const MENU=[['habits','📋','習慣管理','新增、修改、停用、排順序'],['rewards','🎁','獎勵管理','獎勵清單和需要的星星'],['stars','⭐','星星調整','手動加減星星'],['bonus','🏆','達成獎勵','每日、全週達成率 100% 的額外星星'],['schedule','🔔','作息時間','上課、午休時間'],['child','👧','孩子資料與密碼','名字、家長密碼'],['campus','🏫','校園設定','畫面最多顯示人數'],['test','🧪','測試工具','加星星、切換上課狀態'],['reset','🗑️','清除資料','從新校園重新開始'],['version','🏷️','版本',`目前 ${APP_VERSION} 版・修改紀錄`]];
+const MENU=[['habits','📋','習慣管理','新增、修改、停用、排順序'],['rewards','🎁','獎勵管理','獎勵清單和需要的星星'],['stars','⭐','星星調整','手動加減星星'],['bonus','🏆','達成獎勵與校園收益','每日、全週獎勵、校園收益、每週起始日'],['schedule','🔔','作息時間','上課、午休時間'],['child','👧','孩子資料與密碼','名字、家長密碼'],['campus','🏫','校園設定','畫面最多顯示人數'],['test','🧪','測試工具','加星星、切換上課狀態'],['reset','🗑️','清除資料','從新校園重新開始'],['version','🏷️','版本',`目前 ${APP_VERSION} 版・修改紀錄`]];
 function pSet(){
   const back=`<button class="sbtn" data-pa="sub" data-s="" style="margin-bottom:12px">‹ 設定</button>`;
   let h='<div class="inner">';
@@ -1248,11 +1308,14 @@ function pSet(){
   else if(pSub==='habits'){const n=actH().length;h+=back+`<div class="pcard"><h3>時段</h3><p class="note" style="font-size:13px;margin-top:0">孩子的「今天」畫面依時段分組；有開始時間的時段，到了時間會排到最上面並標「現在」，「全天」時段固定在最上面。</p>`+S.slots.map((x,i)=>{const used=S.habits.filter(y=>y.slot===x.id).length;return `<div class="prow"><div class="grow"><b>${esc(x.name)}</b><small>${x.start?`從 ${tshow(x.start)} 開始`:'全天（不設開始時間）'}・${used} 個習慣</small></div><button class="sbtn" data-pa="sup" data-i="${i}" ${i===0?'disabled':''} aria-label="往上移">↑</button><button class="sbtn" data-pa="sedit" data-id="${x.id}">編輯</button><button class="sbtn red" data-pa="sdel" data-id="${x.id}">刪除</button></div>`}).join('')+`<button class="sbtn pri" data-pa="sedit" data-id="" style="margin-top:10px">＋ 新增時段</button></div><div class="pcard"><h3>習慣（啟用 ${n} 個）</h3>${n>5?'<p class="note" style="color:#b26b00">啟用超過 5 個了，建議先讓現有習慣穩定下來。</p>':''}`+S.habits.map((x,i)=>`<div class="prow"><span class="ic" style="opacity:${x.active?1:.35}">${x.icon}</span><div class="grow"><b style="opacity:${x.active?1:.5}">${esc(x.title)}</b><small>${x.cat}・${esc(slotName(x.slot))}・${x.days.length===7?'每天':x.days.map(d=>WD[d]).join('')}${x.active?'':'・已停用'}</small></div><button class="sbtn" data-pa="hup" data-i="${i}" ${i===0?'disabled':''}>↑</button><button class="sbtn" data-pa="hedit" data-id="${x.id}">編輯</button></div>`).join('')+`<button class="sbtn pri" data-pa="hedit" data-id="" style="margin-top:10px">＋ 新增習慣</button></div>`}
   else if(pSub==='rewards'){h+=back+`<div class="pcard"><h3>獎勵清單</h3>`+S.rewards.map(r=>`<div class="prow"><span class="ic">🎁</span><div class="grow"><b>${esc(r.title)}</b><small>★ ${r.cost}</small></div><button class="sbtn" data-pa="redit" data-id="${r.id}">編輯</button></div>`).join('')+`<button class="sbtn pri" data-pa="redit" data-id="" style="margin-top:10px">＋ 新增獎勵</button></div>`+`<div class="pcard"><h3>兌換紀錄</h3>${S.redemptions.slice(-10).reverse().map(r=>`<div class="prow"><div class="grow">${esc(r.title)}<small>${fmtD(new Date(r.at))}・★ ${r.cost}</small></div><b>${{pending:'等待確認',approved:'已兌換',declined:'先不要'}[r.status]}</b></div>`).join('')||'<p class="note">還沒有兌換紀錄。</p>'}</div>`}
   else if(pSub==='stars'){h+=back+`<div class="pcard"><h3>目前星星：★ ${S.stars}</h3><p class="note" style="font-size:13px">可用 ★ ${avail()}（等待確認的兌換會先保留）</p><label class="field"><span>數量</span><input type="number" id="sN" min="1" value="5"></label><label class="field"><span>原因</span><input class="tx" id="sR" placeholder="例如：主動幫忙做家事"></label><div class="row" style="justify-content:flex-start"><button class="sbtn pri" data-pa="star" data-d="1">加星星</button><button class="sbtn red" data-pa="star" data-d="-1">減星星</button></div></div>`}
-  else if(pSub==='bonus'){const ent=Object.entries(S.bonusGiven).sort().reverse(),wh=ent.filter(([k])=>!k.startsWith('d_')).slice(0,8),dh=ent.filter(([k])=>k.startsWith('d_')).slice(0,10);
+  else if(pSub==='bonus'){const ent=Object.entries(S.bonusGiven).sort().reverse(),wh=ent.filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).slice(0,8),dh=ent.filter(([k])=>k.startsWith('d_')).slice(0,10),ch=ent.filter(([k])=>k.startsWith('c_')).slice(0,8);
     h+=back+`<div class="pcard"><h3>每日達成率 100% 獎勵</h3><p class="note" style="font-size:13px">當天排定的習慣全部完成，就自動多給孩子這些星星。每天只會給一次，設成 0 就是關閉。</p><label class="field"><span>每日額外獎勵星星數</span><input type="number" id="dN" min="0" max="100" value="${S.dayBonusStars}"></label><button class="sbtn pri" data-pa="dsave">儲存</button></div>`
-    +`<div class="pcard"><h3>全週達成率 100% 獎勵</h3><p class="note" style="font-size:13px">一週（週一到週日）排定的習慣全部完成，就自動多給孩子這些星星。每週只會給一次，設成 0 就是關閉。</p><label class="field"><span>全週額外獎勵星星數</span><input type="number" id="bN" min="0" max="200" value="${S.bonusStars}"></label><button class="sbtn pri" data-pa="bsave">儲存</button></div>`
+    +`<div class="pcard"><h3>全週達成率 100% 獎勵</h3><p class="note" style="font-size:13px">一週（週${'日一二三四五六'[S.weekStart]}到週${'日一二三四五六'[(S.weekStart+6)%7]}）排定的習慣全部完成，就自動多給孩子這些星星。每週只會給一次，設成 0 就是關閉。</p><label class="field"><span>全週額外獎勵星星數</span><input type="number" id="bN" min="0" max="200" value="${S.bonusStars}"></label><button class="sbtn pri" data-pa="bsave">儲存</button></div>`
+    +`<div class="pcard"><h3>校園收益</h3><p class="note" style="font-size:13px;margin-top:0">每週結算一次：校園花費的星星總數 × 收益率，小數無條件進位，不超過每週上限。該週達成率要有 80% 以上才發，沒達標就是 0。只算目前還在的設施（拆除就不算），校門升級也算。</p><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><b>★ ${totalSpent()}</b><small>目前校園花費</small></div><div class="kpi"><b>★ ${incomeNow()}</b><small>目前每週收益</small></div></div><label class="field"><span>收益率（1～15 %）</span><input type="number" id="iR" min="1" max="15" step="1" value="${S.incRate}"></label><label class="field"><span>每週收益上限（顆，不限範圍）</span><input type="number" id="iC" min="1" step="1" value="${S.incCap}"></label><button class="sbtn pri" data-pa="isave">儲存</button></div>`
+    +`<div class="pcard"><h3>每週起始日與結算時間</h3><p class="note" style="font-size:13px;margin-top:0">這個設定決定一週從哪天開始，孩子的「這週」頁、全週獎勵、每週復盤、Excel 報表和校園收益都用同一個。一週結束後（下一個起始日的結算時間過後），第一台打開 App 的裝置會補結算，多台手機不會重複發；好幾天沒人開 App，會一週一週補發，每週用那一週自己的達成率判斷。週期是用整天算，所以結算時間只影響最早何時發放。</p><label class="field"><span>一週的第一天（也是結算日）</span><select id="wS"><option value="1" ${S.weekStart===1?'selected':''}>週一</option><option value="0" ${S.weekStart===0?'selected':''}>週日</option></select></label><label class="field"><span>結算時間（最早何時發放）</span><input type="time" id="wT" value="${S.settleTime}"></label><button class="sbtn pri" data-pa="wsave">儲存</button></div>`
     +`<div class="pcard"><h3>已發的每日獎勵</h3>${dh.map(([k,v])=>{const d=new Date(k.slice(2)+'T12:00:00');return `<div class="prow"><div class="grow">${fmtD(d)}</div><b class="ok">+${v} ★</b></div>`}).join('')||'<p class="note">還沒有拿過每日獎勵。</p>'}</div>`
-    +`<div class="pcard"><h3>已發的全週獎勵</h3>${wh.map(([k,v])=>{const d=new Date(k+'T12:00:00');return `<div class="prow"><div class="grow">${d.getMonth()+1}/${d.getDate()} 那週</div><b class="ok">+${v} ★</b></div>`}).join('')||'<p class="note">還沒有拿過全週獎勵。</p>'}</div>`}
+    +`<div class="pcard"><h3>已發的全週獎勵</h3>${wh.map(([k,v])=>{const d=new Date(k+'T12:00:00');return `<div class="prow"><div class="grow">${d.getMonth()+1}/${d.getDate()} 那週</div><b class="ok">+${v} ★</b></div>`
+    +`<div class="pcard"><h3>已發的校園收益</h3>${ch.map(([k,v])=>{const d=new Date(k.slice(2)+'T12:00:00'),e=new Date(d);e.setDate(d.getDate()+6);return `<div class="prow"><div class="grow">${d.getMonth()+1}/${d.getDate()}–${e.getMonth()+1}/${e.getDate()} 那週</div>${v>0?`<b class="ok">+${v} ★</b>`:'<span class="no">沒有收益</span>'}</div>`}).join('')||'<p class="note">還沒有結算過校園收益。</p>'}</div>`}).join('')||'<p class="note">還沒有拿過全週獎勵。</p>'}</div>`}
   else if(pSub==='schedule'){const P=S.schedule.periods;h+=back+`<div class="pcard"><h3>上課時間</h3>`+P.map((p,i)=>`<div class="prow sched"><b>第 ${i+1} 節</b><input type="time" value="${p[0]}" data-per="${i}" data-e="0"><span>–</span><input type="time" value="${p[1]}" data-per="${i}" data-e="1"><button class="sbtn red" data-pa="pdel" data-i="${i}" aria-label="刪除第 ${i+1} 節">✕</button></div>`).join('')+`<button class="sbtn" data-pa="padd" style="margin-top:10px">＋ 加一節</button></div><div class="pcard"><h3>午休時間</h3><div class="prow sched"><b>午休</b><input type="time" value="${S.schedule.lunch[0]}" data-lun="0"><span>–</span><input type="time" value="${S.schedule.lunch[1]}" data-lun="1"></div><p class="note" style="font-size:13px">其餘時間都是下課。蓋了鐘塔才會響鐘聲。</p><button class="sbtn" data-pa="pdef">恢復預設時間</button></div>`}
   else if(pSub==='child'){h+=back+`<div class="pcard"><h3>孩子資料</h3><label class="field"><span>名字（孩子畫面的問候會用到）</span><input class="tx" id="cName" value="${esc(S.child.name)}" maxlength="10"></label><button class="sbtn pri" data-pa="cname">儲存名字</button></div>${CLOUD&&CLOUD.ready?'':`<div class="pcard"><h3>家長密碼</h3><label class="field"><span>新密碼（4 位數字）</span><input class="pin-in" id="pin1" inputmode="numeric" maxlength="4"></label><label class="field"><span>再輸入一次</span><input class="pin-in" id="pin2" inputmode="numeric" maxlength="4"></label><button class="sbtn pri" data-pa="cpin">更改密碼</button></div>`}`}
   else if(pSub==='campus'){h+=back+`<div class="pcard"><h3>畫面最多顯示人數</h3><label class="field"><span>學生和老師最多顯示幾人</span><select id="maxP">${[10,15,20,25,30,35,40,45,50,60].map(v=>`<option ${v===S.maxPpl?'selected':''}>${v}</option>`).join('')}</select></label><p class="note" style="font-size:13px">出現順序：女老師 → 14 位學生 → 男老師（第 16 位），之後都是學生。校長、體育老師、警衛、護理師、清潔工由各自的設施帶來，另外算，不包含在這個人數內。人數多時舊手機可能會變慢。</p><button class="sbtn pri" data-pa="maxp">儲存</button></div>`}
@@ -1343,6 +1406,8 @@ function pAction(t){
   else if(a==='signout'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent='確定登出這台裝置？';return}devSet(null);F.signOut(CLOUD.auth).finally(()=>location.reload())}
   else if(a==='gocloud'){try{t.dataset.mig?localStorage.setItem(MIG_KEY,'1'):localStorage.removeItem(MIG_KEY)}catch(e){}devSet(null);location.reload()}
   else if(a==='dsave'){S.dayBonusStars=Math.max(0,Math.min(100,Math.round(Number($('#dN').value)||0)));save();toast(S.dayBonusStars?`已儲存：每天全部完成多給 ${S.dayBonusStars} 顆星`:'已關閉每日獎勵');pSet()}
+  else if(a==='isave'){const r=Math.round(Number($('#iR').value)),c=Math.round(Number($('#iC').value));S.incRate=Math.max(1,Math.min(15,isNaN(r)?10:r));S.incCap=Math.max(1,isNaN(c)?100:c);save();toast(`已儲存：收益率 ${S.incRate}%，每週上限 ${S.incCap} 顆`);pSet()}
+  else if(a==='wsave'){S.weekStart=Number($('#wS').value)===0?0:1;S.settleTime=$('#wT').value||'00:00';save();toast(`已儲存：每週從週${WD[S.weekStart]}開始，${S.settleTime} 結算`);pSet()}
   else if(a==='bsave'){S.bonusStars=Math.max(0,Math.min(200,Math.round(Number($('#bN').value)||0)));save();toast(S.bonusStars?`已儲存：全週完成多給 ${S.bonusStars} 顆星`:'已關閉全週獎勵');pSet()}
   else if(a==='pdel'){S.schedule.periods.splice(Number(t.dataset.i),1);save();pSet()}
   else if(a==='padd'){const P=S.schedule.periods,last=P.length?P[P.length-1][1]:'08:00',m=toMin(last)+10,st=`${pad(Math.floor(m/60)%24)}:${pad(m%60)}`,e=m+40;P.push([st,`${pad(Math.floor(e/60)%24)}:${pad(e%60)}`]);save();pSet()}
@@ -1373,12 +1438,12 @@ function onbMsg(m){$('#onbMsg').textContent=m||''}
 /* cloud document shape */
 function toCloud(st){const b={};st.campus.buildings.forEach(x=>{b[x.id]=x});const rd={};st.redemptions.forEach(x=>{rd[x.id]=x});
   return {v:1,stars:st.stars,habits:st.habits,checkins:st.checkins,campus:{b},rewards:st.rewards,redemptions:rd,child:st.child,pin:st.pin,notes:st.notes,reviews:st.reviews,
-    schedule:{periods:st.schedule.periods.map(p=>({s:p[0],e:p[1]})),lunch:st.schedule.lunch},maxPpl:st.maxPpl,bonusStars:st.bonusStars,dayBonusStars:st.dayBonusStars,bonusGiven:st.bonusGiven,slots:st.slots}}
+    schedule:{periods:st.schedule.periods.map(p=>({s:p[0],e:p[1]})),lunch:st.schedule.lunch},maxPpl:st.maxPpl,bonusStars:st.bonusStars,dayBonusStars:st.dayBonusStars,bonusGiven:st.bonusGiven,slots:st.slots,incRate:st.incRate,incCap:st.incCap,weekStart:st.weekStart,settleTime:st.settleTime}}
 function fromCloud(d){return {v:1,stars:d.stars||0,habits:d.habits||[],checkins:d.checkins||{},
   campus:{nextId:0,buildings:Object.values((d.campus&&d.campus.b)||{}).sort((x,y)=>(x.t||0)-(y.t||0))},
   rewards:d.rewards||[],redemptions:Object.values(d.redemptions||{}).sort((x,y)=>x.at>y.at?1:-1),child:d.child,pin:d.pin,notes:d.notes||{},reviews:d.reviews||{},
   schedule:d.schedule?{periods:(d.schedule.periods||[]).map(p=>[p.s,p.e]),lunch:d.schedule.lunch||DEF_SCHED.lunch.slice()}:undefined,
-  maxPpl:d.maxPpl,bonusStars:d.bonusStars,dayBonusStars:d.dayBonusStars,bonusGiven:d.bonusGiven||{},slots:d.slots,starLog:[],demo:false}}
+  maxPpl:d.maxPpl,bonusStars:d.bonusStars,dayBonusStars:d.dayBonusStars,bonusGiven:d.bonusGiven||{},slots:d.slots,incRate:d.incRate,incCap:d.incCap,weekStart:d.weekStart,settleTime:d.settleTime,starLog:[],demo:false}}
 const DEPTH={checkins:2,campus:2,redemptions:1,notes:1,reviews:1,bonusGiven:1};
 function flat(o){const out={};for(const k in o){if(k==='stars')continue;walk(o[k],k,DEPTH[k]||0,out)}return out}
 function walk(v,p,d,out){if(d>0&&v&&typeof v==='object'&&!Array.isArray(v)){for(const k in v)walk(v[k],p+'.'+k,d-1,out)}else{const c=JSON.parse(JSON.stringify(v===undefined?null:v));out[p]={v:c,s:JSON.stringify(c)}}}
@@ -1412,7 +1477,7 @@ function subscribe(fid){
     if(!CLOUD.ready){
       S=ensure(fromCloud(d));setBase();CLOUD.ready=true;CLOUD.busy=false;hideOnb();
       npcs.splice(0).forEach(n=>n.el.remove());staffN={};classInit=false;phaseNow='free';
-      renderCampus();renderAll();show('today');
+      renderCampus();renderAll();show('today');setTimeout(settleIncome,800);
       if(me.role==='parent')enterParent();else document.body.classList.remove('pmode');
     }else applyRemote(d);
   },err=>{console.error(err);if(err.code==='permission-denied')leaveFamily('沒有權限讀取這個家庭');else toast('連線問題：'+err.code)});
@@ -1466,7 +1531,7 @@ $('#onb').addEventListener('click',e=>{const t=e.target.closest('[data-o]');if(!
   if(o==='kid')showOnb('kid');
   else if(o==='parent'){const u=CLOUD.auth.currentUser;if(u&&!u.isAnonymous)parentChoose();else showOnb('parent')}
   else if(o==='back')showOnb('start');
-  else if(o==='guest'){devSet({local:true,guest:true});hideOnb();enterParent();toast('訪客模式：資料只存在這台裝置')}
+  else if(o==='guest'){devSet({local:true,guest:true});LOCALMODE=true;hideOnb();setTimeout(settleIncome,800);enterParent();toast('訪客模式：資料只存在這台裝置')}
   else if(o==='kidJoin')joinWithCode($('#kidCode').value,'child');
   else if(o==='parJoin')joinWithCode($('#parCode').value,'parent');
   else if(o==='google')googleIn();
@@ -1476,10 +1541,10 @@ $('#onb').addEventListener('click',e=>{const t=e.target.closest('[data-o]');if(!
 });
 async function cloudInit(){
   const dev=devGet();
-  if(dev&&dev.local)return;
+  if(dev&&dev.local){LOCALMODE=true;setTimeout(settleIncome,800);return}
   const B=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
   try{showOnb('loading');const r=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);F=Object.assign({},r[0],r[1],r[2])}
-  catch(e){if(dev&&dev.fid)showOnb('offline');else hideOnb();return}
+  catch(e){if(dev&&dev.fid)showOnb('offline');else{hideOnb();LOCALMODE=true;setTimeout(settleIncome,800)}return}
   const app=F.initializeApp(FB_CONFIG);
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
   CLOUD={db,auth:F.getAuth(app),ready:false,busy:false};
