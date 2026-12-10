@@ -92,8 +92,10 @@ nav.tabs button.on span{filter:none;opacity:1;transform:scale(1.12)}
 .zoomctl button{border:0;background:none;width:46px;height:46px;font-size:24px;font-weight:900}
 .zoomctl span{min-width:52px;text-align:center;font-weight:900;font-size:14px}
 .placebar.on~.zoomctl{display:none}
-#map{position:absolute;left:32px;top:64px;transform-origin:0 0;width:1440px;height:540px;border-radius:26px;background:radial-gradient(circle at 30% 30%,#a3dd7d 0 2px,transparent 3px) 0 0/34px 34px,radial-gradient(circle at 70% 70%,#84c862 0 2px,transparent 3px) 0 0/46px 46px,#8fd16a;box-shadow:0 0 0 8px #d8b483,0 0 0 13px #b98d55}
-#map.gridon::before{content:"";position:absolute;inset:0;border-radius:26px;background-image:linear-gradient(rgba(255,255,255,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.4) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}
+#world{position:absolute;left:32px;top:64px;transform-origin:0 0;width:2400px;height:960px}
+#ground{position:absolute;inset:0;border-radius:26px;background:radial-gradient(circle at 30% 30%,#d3bf8f 0 2px,transparent 3px) 0 0/38px 38px,radial-gradient(circle at 70% 70%,#c8b27e 0 2px,transparent 3px) 0 0/52px 52px,#dccb9f;box-shadow:0 0 0 8px #d8b483,0 0 0 13px #b98d55}
+#map{position:absolute;left:480px;top:180px;width:1440px;height:540px;background:radial-gradient(circle at 30% 30%,#a3dd7d 0 2px,transparent 3px) 0 0/34px 34px,radial-gradient(circle at 70% 70%,#84c862 0 2px,transparent 3px) 0 0/46px 46px,#8fd16a}
+#map.gridon::before{content:"";position:absolute;left:-480px;top:-180px;width:2400px;height:960px;background-image:linear-gradient(rgba(255,255,255,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.4) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:1}
 .bld{position:absolute;cursor:pointer}
 .bld svg{position:absolute;left:0;top:-50px;overflow:visible;pointer-events:none;transform-origin:50% 100%}
 .bld.pop svg{animation:pop .6s ease-out}
@@ -300,7 +302,7 @@ input[type=date]{font:inherit;font-size:16px;border:1.5px solid #cfd8e3;border-r
   <section id="campus" class="view">
     <div class="cbar"><span id="pop"></span></div>
     <div class="cbar cinc" id="inc"></div>
-    <div class="mapwrap" id="wrap"><div class="mapin"><div id="map"></div></div></div>
+    <div class="mapwrap" id="wrap"><div class="mapin"><div id="world"><div id="ground"></div><div id="map"></div></div></div></div>
     <button class="fab" id="fab">＋ 建造</button>
     <div class="placebar" id="placebar"><span id="pbtxt"></span><button class="btn ghostbtn" id="pbcancel">取消</button><button class="btn" id="pbok">蓋在這裡</button></div>
     <div class="zoomctl"><button id="zout" aria-label="縮小">－</button><span id="zlv">100%</span><button id="zin" aria-label="放大">＋</button></div>
@@ -352,10 +354,12 @@ input[type=date]{font:inherit;font-size:16px;border:1.5px solid #cfd8e3;border-r
 <script>
 {
 const CELL=60,COLS=24,ROWS=9,KEY='starSchool.v2';
+const WC0=-8,WR0=-3,WCOLS=40,WROWS=16;/* 世界：原本的 24×9 草地在中間偏左上，四周是可以擴建的空地 */
 const CAT={
   flower:{name:'花',cat:'植物',w:1,h:1,cost:[1,2,3],ppl:0},
   bush:{name:'灌木叢',cat:'植物',w:1,h:1,cost:[2,3,5],ppl:0},
   tree:{name:'樹木',cat:'植物',w:1,h:1,cost:[3,5,8],ppl:0},
+  turf:{name:'草皮',cat:'植物',w:1,h:1,cost:[4],ppl:0,max:1},
   sandbox:{name:'沙坑',cat:'育樂',w:2,h:2,cost:[5,8,12],ppl:2},
   playground:{name:'遊戲場',cat:'育樂',w:2,h:2,cost:[10,15,25],ppl:3},
   health:{name:'保健室',cat:'育樂',w:2,h:1,cost:[20,30,45],ppl:2},
@@ -482,6 +486,7 @@ setInterval(updateClocks,15000);
 function timeWords(){const d=new Date(),h=d.getHours(),m=d.getMinutes();return `現在是${h<12?'上午':h<18?'下午':'晚上'} ${h%12||12} 點${m?` ${m} 分`:'整'}`}
 function sayTime(){const w=timeWords();toast(w);try{const u=new SpeechSynthesisUtterance(w);u.lang='zh-TW';u.rate=.9;const v=speechSynthesis.getVoices().find(x=>/zh[-_](TW|Hant)/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const DRAW={
+  turf(){let s=`<rect x="0" y="0" width="60" height="60" fill="#8fd16a"/><rect x="0.5" y="0.5" width="59" height="59" fill="none" stroke="#a3dd7d" stroke-width="1" opacity=".8"/>`;[[10,16],[34,12],[46,32],[18,40],[38,50],[8,52]].forEach(([x,y])=>{s+=`<path d="M${x} ${y}l2-5 2 5M${x+5} ${y+1}l1.5-4 1.5 4" stroke="#6fb84e" stroke-width="1.4" fill="none" stroke-linecap="round"/>`});return s},
   flower(lv,W,H){
     if(lv===1)return sh(W,H,.25)+fl(30,30,'#ff7eb6',1.3);
     if(lv===2)return sh(W,H,.35)+fl(18,38,'#ff7eb6')+fl(31,24,'#ffb347',1.2)+fl(44,40,'#b388ff');
@@ -636,12 +641,30 @@ function mini(type,lv){const c=CAT[type],W=c.w*CELL,H=c.h*CELL;return `<svg view
 /* ---------- people ---------- */
 const SKIN='#ffd9b8';
 const ADULT=p=>['ft','mt','pr','gd','nurse','clean','pe'].includes(p.role);
-function personSVG(p){
+/* 游泳池：走進泳池的人會換上泳衣（男生泳褲、女生泳裝） */
+const FEMALE=p=>['g','ft','nurse'].includes(p.role);
+function swimBody(p){
+  const f=FEMALE(p),ad=ADULT(p),w=ad?6:5.5,col=p.shirt&&f?['#ff7eb6','#5fd0c4','#b388ff','#ff9e7a'][SHIRTS.indexOf(p.shirt)%4]:p.shirt?['#3d9bf0','#3d6fd1','#2c7fb8'][SHIRTS.indexOf(p.shirt)%3]:({ft:'#ff7eb6',nurse:'#5fd0c4',mt:'#3d9bf0',pe:'#e5484d',pr:'#7c8aa5',gd:'#3d5f9a',clean:'#4cb653'}[p.role]||'#3d9bf0');
+  const skin=`<rect x="${-w}" y="-21" width="${2*w}" height="${ad?12.5:9}" rx="3" fill="${SKIN}"/>`;
+  if(f)return skin+`<path d="M${-w+.5} -20.5h${2*w-1}v${ad?11:8}q0 2.5-2.5 2.5h${-(2*w-6)}q-2.5 0-2.5-2.5z" fill="${col}"/><path d="M-3.5 -21l1 3M3.5 -21l-1 3" stroke="${col}" stroke-width="1.2"/>`;
+  return skin+`<rect x="${-w}" y="${ad?-14:-13}" width="${2*w}" height="${ad?5.5:5}" rx="1.5" fill="${col}"/><path d="M${-w} ${ad?-11.5:-10.5}h${2*w}" stroke="#fff" stroke-width=".8" opacity=".7"/>`;
+}
+function swimHair(p){
+  const h='#3b2a20';
+  if(p.role==='g')return `<path d="M-6.8 -27a6.8 6.8 0 0 1 13.6 0q-6.8-2.2-13.6 0z" fill="${h}"/><circle cx="7" cy="-28" r="3" fill="${h}"/>`;
+  if(p.role==='ft')return `<path d="M-7 -27a7 7 0 0 1 14 0v7h-2.5v-6h-9v6h-2.5z" fill="${h}"/>`;
+  if(p.role==='nurse')return `<path d="M-7 -27a7 7 0 0 1 14 0v5h-2.5v-4h-9v4h-2.5z" fill="#5a3a28"/>`;
+  if(p.role==='pe')return `<path d="M-7 -29h14v-2.5a7 4.5 0 0 0-14 0z" fill="#e5484d"/>`;
+  return `<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-2-13.2 0z" fill="${p.role==='pr'?'#bbb':h}"/>`;
+}
+const inPool=n=>S.campus.buildings.some(b=>b.type==='pool'&&n.x>=b.c*CELL+10&&n.x<=b.c*CELL+170&&n.y>=b.r*CELL+30&&n.y<=b.r*CELL+118);
+function personSVG(p,swim){
   const h='#3b2a20';
   const legs=col=>`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/>`;
   const head=hair=>`<circle cx="0" cy="-27" r="6.5" fill="${SKIN}"/>${hair}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/><path d="M-1.6 -23.5q1.6 1.2 3.2 0" stroke="#c45" stroke-width=".9" fill="none"/>`;
   let b;
-  if(p.role==='ft')b=legs(SKIN)+`<path d="M-5.5 -21h11l3 13h-17z" fill="#9b6bd6"/><rect x="-6.5" y="-21" width="13" height="4" rx="2" fill="#b58ce6"/>`+head(`<path d="M-7 -27a7 7 0 0 1 14 0v7h-2.5v-6h-9v6h-2.5z" fill="${h}"/>`);
+  if(swim)b=legs(SKIN)+swimBody(p)+head(swimHair(p));
+  else if(p.role==='ft')b=legs(SKIN)+`<path d="M-5.5 -21h11l3 13h-17z" fill="#9b6bd6"/><rect x="-6.5" y="-21" width="13" height="4" rx="2" fill="#b58ce6"/>`+head(`<path d="M-7 -27a7 7 0 0 1 14 0v7h-2.5v-6h-9v6h-2.5z" fill="${h}"/>`);
   else if(p.role==='mt')b=legs('#2e3b63')+`<rect x="-6" y="-21" width="12" height="12" rx="3" fill="#7cc4ff"/><path d="M0 -21l-1.6 2.5 1.6 6 1.6-6z" fill="#e8634f"/>`+head(`<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-3-13.2 0z" fill="${h}"/>`);
   else if(p.role==='pr')b=legs('#3d4250')+`<rect x="-6.5" y="-21" width="13" height="12.5" rx="3" fill="#5b6270"/><path d="M0 -21l-1.6 2.5 1.6 6 1.6-6z" fill="#d9503d"/>`+head(`<path d="M-6.6 -26q0-3 1.6-4v5zM6.6 -26q0-3-1.6-4v5z" fill="#bbb"/><g fill="none" stroke="#333" stroke-width=".8"><circle cx="-2.4" cy="-26.6" r="2"/><circle cx="2.4" cy="-26.6" r="2"/></g>`);
   else if(p.role==='gd')b=legs('#22304f')+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="#2f4a7a"/><rect x="-3.5" y="-19" width="2.5" height="2.5" fill="#ffd23f"/><path d="M-6 -15h12" stroke="#1e2f52" stroke-width="1.4"/>`+head(`<path d="M-7 -29.5h14v-2.5a7 4.5 0 0 0-14 0z" fill="#22304f"/><rect x="-8.5" y="-30" width="13" height="2" rx="1" fill="#1e2f52"/><circle cx="0" cy="-32" r="1.3" fill="#ffd23f"/>`);
@@ -658,16 +681,16 @@ const ROLES=(()=>{const r=[{role:'ft'}];let k=0;const stu=()=>{const p={role:k%2
 const population=()=>S.campus.buildings.reduce((a,b)=>a+(CAT[b.type].ppl?CAT[b.type].ppl+2*(b.level-1):0),0);
 
 /* ---------- campus ---------- */
-const mapEl=$('#map'),wrap=$('#wrap'),mapIn=document.querySelector('.mapin');
+const mapEl=$('#map'),worldEl=$('#world'),wrap=$('#wrap'),mapIn=document.querySelector('.mapin');
 /* zoom: pinch, ctrl+wheel, buttons; double tap = back to 100% */
 const PADL=32,PADT=64,PADR=32,PADB=120,ZMIN=.4,ZMAX=2.2;
-let zoom=1,openT=null,pinch=null,tapStart=null,lastTap=0;
+let zoom=1,openT=null,pinch=null,tapStart=null,lastTap=0,campusScrolled=false;
 function applyZoom(z,cx,cy){
   z=Math.max(ZMIN,Math.min(ZMAX,z));const wr=wrap.getBoundingClientRect();
   const px=(cx===undefined?wr.left+wr.width/2:cx)-wr.left,py=(cy===undefined?wr.top+wr.height/2:cy)-wr.top;
   const mx=(wrap.scrollLeft+px-PADL)/zoom,my=(wrap.scrollTop+py-PADT)/zoom;
-  zoom=z;mapEl.style.transform=`scale(${z})`;
-  mapIn.style.width=(COLS*CELL*z+PADL+PADR)+'px';mapIn.style.height=(ROWS*CELL*z+PADT+PADB)+'px';
+  zoom=z;worldEl.style.transform=`scale(${z})`;
+  mapIn.style.width=(WCOLS*CELL*z+PADL+PADR)+'px';mapIn.style.height=(WROWS*CELL*z+PADT+PADB)+'px';
   wrap.scrollLeft=mx*z+PADL-px;wrap.scrollTop=my*z+PADT-py;
   const lv=document.getElementById('zlv');if(lv)lv.textContent=Math.round(z*100)+'%';
 }
@@ -696,8 +719,8 @@ applyZoom(1);
 const npcs=[];
 let view='today',mode=null,ghost=null,buildTab='植物';
 const bEl=id=>mapEl.querySelector(`.bld[data-id="${id}"]`);
-const FLAT_T=['sandbox','playground','court','track'];/* 地面型設施：畫在最底層，人物會走在上面 */
-function place(el,c,r,w,h){el.style.left=c*CELL+'px';el.style.top=r*CELL+'px';el.style.width=w*CELL+'px';el.style.height=h*CELL+'px';el.style.zIndex=FLAT_T.includes(el.dataset.type)?1:(r+h)*CELL}
+const FLAT_T=['sandbox','playground','court','track','pool'];/* 地面型設施：畫在最底層，人物會走在上面 */
+function place(el,c,r,w,h){el.style.left=c*CELL+'px';el.style.top=r*CELL+'px';el.style.width=w*CELL+'px';el.style.height=h*CELL+'px';el.style.zIndex=el.dataset.type==='turf'?0:FLAT_T.includes(el.dataset.type)?1:(r+h)*CELL}
 function bldEl(b){const c=CAT[b.type],el=document.createElement('div');el.className='bld';el.dataset.id=b.id;el.dataset.type=b.type;place(el,b.c,b.r,c.w,c.h);el.innerHTML=svgFor(b.type,b.level);return el}
 function gatePt(){const g=S.campus.buildings.find(b=>b.type==='gate');return {x:(g.c+1)*CELL,y:(g.r+1)*CELL-4}}
 function makeNPC(p,x,y){
@@ -710,7 +733,7 @@ const STAFF=[['principal','pr','校長來到星星小學了！'],['equip','pe','
 let staffN={};
 const hasB=t=>S.campus.buildings.some(b=>b.type===t);
 const crowdN=()=>npcs.filter(n=>!n.staff);
-function spawn(p,announce){let n;if(announce){const g=gatePt();n=makeNPC(p,g.x+(Math.random()*20-10),g.y)}else n=makeNPC(p,40+Math.random()*(COLS*CELL-80),60+Math.random()*(ROWS*CELL-100));if(goesIn(n,phaseNow))sendToClass(n,npcs.length);return n}
+function spawn(p,announce){let n;if(announce){const g=gatePt();n=makeNPC(p,g.x+(Math.random()*20-10),g.y)}else{const q=randLandPx();n=makeNPC(p,q.x,q.y)}if(goesIn(n,phaseNow))sendToClass(n,npcs.length);return n}
 function syncPeople(announce){
   const n=Math.min(S.maxPpl,population()),before=crowdN().length;
   while(crowdN().length<n)spawn(ROLES[crowdN().length],announce);
@@ -739,7 +762,7 @@ function renderCampus(){mapEl.querySelectorAll('.bld').forEach(x=>x.remove());S.
 
 const INSIDE=['classroom','library','office','principal','sportscenter','health','auditorium','equip'];
 const EXIT_ICON={library:'📖',sportscenter:'💪',health:'🩹',auditorium:'🎵',equip:'⚽'};
-const ROLE_OK={office:['ft','mt'],principal:['pr'],guardhouse:['gd'],recycle:['clean'],equip:['pe']};
+const ROLE_OK={office:['ft','mt'],principal:['pr'],guardhouse:['gd'],recycle:['clean'],equip:['pe'],pool:['g','b','ft','mt','pe'],turf:[]};
 function pickTarget(n){
   const r=n.p.role;
   let bs=S.campus.buildings.filter(b=>b.type!=='gate'&&(!ROLE_OK[b.type]||ROLE_OK[b.type].includes(r)));
@@ -758,7 +781,7 @@ function pickTarget(n){
     else if(['court','sandbox','playground','track','pool'].includes(b.type)){n.tx=x0+22+Math.random()*(W-44);n.ty=y0+34+Math.random()*(H-44)}
     else{n.tx=x0+W/2+(Math.random()<.5?-24:24);n.ty=y0+H-2}
     n.target=b;
-  }else{n.target=null;n.tx=30+Math.random()*(COLS*CELL-60);n.ty=50+Math.random()*(ROWS*CELL-80)}
+  }else{n.target=null;const q=randLandPx();n.tx=q.x;n.ty=q.y}
 }
 function setAct(n,icon,cls,ms,t){n.state='act';n.until=t+ms;n.el.querySelector('.ic').textContent=icon;if(cls){n.el.classList.add(cls);n.cls=cls}}
 function clearAct(n){n.el.querySelector('.ic').textContent='';if(n.cls){n.el.classList.remove(n.cls);n.cls=null}}
@@ -812,7 +835,8 @@ function step(n,dt,t){
   else if(t>n.until)go(n);
   draw(n);
 }
-function draw(n){n.el.style.transform=`translate(${(n.x-n.hw).toFixed(1)}px,${(n.y-n.hh).toFixed(1)}px)`;n.el.style.zIndex=n.say?6000:Math.round(n.y)+8;n.el.classList.toggle('flip',!!n.flip);n.el.classList.toggle('walk',n.state==='walk'||n.state==='run'||n.state==='toClass')}
+function draw(n){const sw=inPool(n);if(sw!==!!n.swim){n.swim=sw;n.el.querySelector('.bob').innerHTML=personSVG(n.p,sw)}
+  n.el.style.transform=`translate(${(n.x-n.hw).toFixed(1)}px,${(n.y-n.hh).toFixed(1)}px)`;n.el.style.zIndex=n.say?6000:Math.round(n.y)+8;n.el.classList.toggle('flip',!!n.flip);n.el.classList.toggle('walk',n.state==='walk'||n.state==='run'||n.state==='toClass')}
 let last=performance.now();
 function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(t-lastCheck>1000){lastCheck=t;phaseCheck(t)}if(view==='campus')for(const n of npcs)step(n,dt,t);requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
@@ -836,8 +860,19 @@ function construct(el,done){
 function finish(el,msg){startHint();el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),650);const p=centerOf(el);confetti(p.x,p.y);cheer(p.x,p.y);toast(msg);syncPeople(true);renderStars()}
 
 /* placing / moving */
-function valid(type,c,r,ignore){const s=CAT[type];if(c<0||r<0||c+s.w>COLS||r+s.h>ROWS)return false;return !S.campus.buildings.some(b=>{if(b.id===ignore)return false;const o=CAT[b.type];return c<b.c+o.w&&b.c<c+s.w&&r<b.r+o.h&&b.r<r+s.h})}
-function findSpot(type){const mid=Math.floor((wrap.scrollLeft+wrap.clientWidth/2-32)/CELL);for(let d=0;d<COLS;d++)for(const c of [mid-d,mid+d])for(let r=0;r<ROWS;r++)if(valid(type,c,r))return {c,r};return null}
+/* 土地：原本的 24×9 草地 + 草皮；設施每一格都要蓋在土地上 */
+let landSig='',landSetC=null;
+function landSet(){const sig=S.campus.buildings.filter(b=>b.type==='turf').map(b=>b.c+','+b.r).join('|');if(sig===landSig&&landSetC)return landSetC;const L=new Set();for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++)L.add(c+','+r);S.campus.buildings.forEach(b=>{if(b.type==='turf')L.add(b.c+','+b.r)});landSig=sig;landSetC=L;return L}
+function randLandPx(){const L=[...landSet()],k=L[Math.floor(Math.random()*L.length)].split(',');return {x:+k[0]*CELL+8+Math.random()*(CELL-16),y:+k[1]*CELL+24+Math.random()*(CELL-30)}}
+const turfOccupied=b=>S.campus.buildings.some(o=>{if(o.type==='turf'||o.id===b.id)return false;const c=CAT[o.type];return b.c>=o.c&&b.c<o.c+c.w&&b.r>=o.r&&b.r<o.r+c.h});
+function valid(type,c,r,ignore){
+  const s=CAT[type];if(c<WC0||r<WR0||c+s.w>WC0+WCOLS||r+s.h>WR0+WROWS)return false;
+  const L=landSet();
+  if(type==='turf')return !L.has(c+','+r)&&(L.has((c+1)+','+r)||L.has((c-1)+','+r)||L.has(c+','+(r+1))||L.has(c+','+(r-1)));
+  for(let i=0;i<s.w;i++)for(let j=0;j<s.h;j++)if(!L.has((c+i)+','+(r+j)))return false;
+  return !S.campus.buildings.some(b=>{if(b.id===ignore||b.type==='turf')return false;const o=CAT[b.type];return c<b.c+o.w&&b.c<c+s.w&&r<b.r+o.h&&b.r<r+s.h})
+}
+function findSpot(type){const mid=Math.floor((wrap.scrollLeft+wrap.clientWidth/2-PADL)/zoom/CELL)+WC0;for(let d=0;d<=WCOLS;d++)for(const c of [mid-d,mid+d])for(let r=WR0;r<WR0+WROWS;r++)if(valid(type,c,r))return {c,r};return null}
 function startMode(m){
   closeSheet();
   if(m.kind==='place'){const sp=findSpot(m.type);if(!sp){toast('校園沒有空地了');return}m.c=sp.c;m.r=sp.r}
@@ -851,7 +886,7 @@ function updGhost(){
   const ok=valid(mode.type,mode.c,mode.r,mode.id);ghost.classList.toggle('bad',!ok);
   const pb=$('#pbok');pb.disabled=!ok||(mode.kind==='place'&&avail()<c.cost[0]);
   pb.textContent=mode.kind==='move'?'放在這裡':`蓋在這裡（★${c.cost[0]}）`;
-  $('#pbtxt').textContent=ok?'點地圖換位置':'這裡放不下，換個地方';
+  $('#pbtxt').textContent=ok?(mode.type==='turf'?'點旁邊的空地，可以連續鋪草皮':'點地圖換位置'):(mode.type==='turf'?'草皮要鋪在草地旁邊的空地上':'這裡放不下，換個地方');
 }
 function endMode(){if(ghost)ghost.remove();ghost=null;mapEl.classList.remove('gridon');$('#placebar').classList.remove('on');$('#fab').hidden=false;if(mode&&mode.kind==='move'){const el=bEl(mode.id);if(el)el.style.opacity=''}mode=null}
 $('#pbcancel').onclick=endMode;
@@ -859,14 +894,14 @@ $('#pbok').onclick=()=>{
   if(!mode)return;const m=mode,c=CAT[m.type];if(!valid(m.type,m.c,m.r,m.id))return;
   if(m.kind==='move'){const b=S.campus.buildings.find(x=>x.id===m.id);b.c=m.c;b.r=m.r;save();endMode();const el=bEl(b.id);place(el,b.c,b.r,c.w,c.h);el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),650);return}
   if(avail()<c.cost[0])return;
-  S.stars-=c.cost[0];logStar(-c.cost[0],'蓋'+c.name);const b={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:m.type,level:1,c:m.c,r:m.r,t:Date.now()};S.campus.buildings.push(b);save();endMode();renderStars();
+  S.stars-=c.cost[0];logStar(-c.cost[0],'蓋'+c.name);const b={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:m.type,level:1,c:m.c,r:m.r,t:Date.now()};S.campus.buildings.push(b);save();if(m.type==='turf'&&avail()>=c.cost[0])updGhost();else endMode();renderStars();
   const el=bldEl(b);el.innerHTML='';mapEl.appendChild(el);
-  construct(el,()=>{el.innerHTML=svgFor(b.type,1);finish(el,`${c.name}蓋好了！`)});
+  construct(el,()=>{el.innerHTML=svgFor(b.type,1);finish(el,b.type==='turf'?'草皮鋪好了！':`${c.name}蓋好了！`)});
 };
-mapEl.addEventListener('click',e=>{
+worldEl.addEventListener('click',e=>{
   const np=e.target.closest('.npc');
   if(np&&!mode){speak(np._n);return}
-  if(mode){const r=mapEl.getBoundingClientRect(),c=CAT[mode.type];mode.c=Math.max(0,Math.min(COLS-c.w,Math.floor((e.clientX-r.left)/zoom/CELL)-Math.floor(c.w/2)));mode.r=Math.max(0,Math.min(ROWS-c.h,Math.floor((e.clientY-r.top)/zoom/CELL)-Math.floor(c.h/2)));updGhost();return}
+  if(mode){const r=mapEl.getBoundingClientRect(),c=CAT[mode.type];mode.c=Math.max(WC0,Math.min(WC0+WCOLS-c.w,Math.floor((e.clientX-r.left)/zoom/CELL)-Math.floor(c.w/2)));mode.r=Math.max(WR0,Math.min(WR0+WROWS-c.h,Math.floor((e.clientY-r.top)/zoom/CELL)-Math.floor(c.h/2)));updGhost();return}
   const bl=e.target.closest('.bld');if(bl){clearTimeout(openT);const id=bl.dataset.id;openT=setTimeout(()=>openBld(id),280)}
 });
 
@@ -876,7 +911,7 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#back').classList.re
 $('#back').onclick=closeSheet;
 function openBuild(tab){
   buildTab=tab||buildTab;const a=avail();
-  const items=Object.keys(CAT).filter(k=>CAT[k].cat===buildTab).sort((x,y)=>CAT[x].cost[0]-CAT[y].cost[0]).map(k=>{const c=CAT[k],lack=c.cost[0]-a;return `<button class="item ${lack>0?'lack':''}" data-build="${k}"><span class="pv">${mini(k,1)}</span><b>${c.name}</b><span class="cost">★ ${c.cost[0]}</span><small>${lack>0?`還差 ${lack} 顆`:k==='guardhouse'?'警衛會出現':k==='equip'?'體育老師會出現':k==='principal'?'校長會出現':k==='recycle'?'清潔工會出現':k==='health'?'護理師會出現':k==='clocktower'?'報時、上下課鐘聲':c.ppl?`帶來 ${c.ppl} 人`:`${c.w}×${c.h} 格`}</small></button>`}).join('');
+  const items=Object.keys(CAT).filter(k=>CAT[k].cat===buildTab).sort((x,y)=>CAT[x].cost[0]-CAT[y].cost[0]).map(k=>{const c=CAT[k],lack=c.cost[0]-a;return `<button class="item ${lack>0?'lack':''}" data-build="${k}"><span class="pv">${mini(k,1)}</span><b>${c.name}</b><span class="cost">★ ${c.cost[0]}</span><small>${lack>0?`還差 ${lack} 顆`:k==='turf'?'擴大校園土地':k==='guardhouse'?'警衛會出現':k==='equip'?'體育老師會出現':k==='principal'?'校長會出現':k==='recycle'?'清潔工會出現':k==='health'?'護理師會出現':k==='clocktower'?'報時、上下課鐘聲':c.ppl?`帶來 ${c.ppl} 人`:`${c.w}×${c.h} 格`}</small></button>`}).join('');
   openSheet(`<div class="sh-h"><h2>要蓋什麼？</h2><span class="pill sm"><span class="st">★</span>${a}</span></div><div class="segs">${CATS.map(c=>`<button class="seg ${c===buildTab?'on':''}" data-tab="${c}">${c}</button>`).join('')}</div><div class="items">${items}</div>`);
 }
 function openBld(id){
@@ -884,13 +919,14 @@ function openBld(id){
   if(b.type==='clocktower')sayTime();
   const c=CAT[b.type],a=avail();
   let up;
-  if(b.level>=3)up=`<p class="note">已經是最高級了，好厲害！</p>`;
+  if(b.level>=(c.max||3))up=c.max===1?'':`<p class="note">已經是最高級了，好厲害！</p>`;
   else{const cost=c.cost[b.level],lack=cost-a;up=`<div class="upg"><span class="pv big">${mini(b.type,b.level+1)}</span><div><b>升到 ${b.level+1} 級</b><br><small>${UPNOTE[b.level+1]}${c.ppl?'，再多 2 人':''}</small><br><button class="btn" data-up="${b.id}" ${lack>0?'disabled':''}>${lack>0?`還差 ${lack} 顆星`:`升級（★ ${cost}）`}</button></div></div>`}
-  openSheet(`<div class="sh-h"><h2>${c.name}</h2><span class="lvs">${[1,2,3].map(i=>`<span class="lv ${i<=b.level?'on':''}">★</span>`).join('')}</span></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">${c.ppl?`現在帶來 ${c.ppl+2*(b.level-1)} 位老師和同學${b.type==='health'?'，護理師阿姨也在這裡':''}`:b.type==='gate'?'星星小學的大門，新來的老師和同學都從這裡進學校。校門可以升級，也可以移動位置。':b.type==='guardhouse'?'警衛叔叔在這裡守護校園':b.type==='equip'?'體育老師在這裡準備上課的器材':b.type==='principal'?'校長在這裡辦公':b.type==='recycle'?'清潔工伯伯在這裡整理資源回收':b.type==='clocktower'?`${timeWords()}。鐘塔的指針就是現在的時間。<br><button class="btn" data-time="1" style="margin-top:8px">再報一次時間</button> <button class="btn ghostbtn" data-bell="1" style="margin-top:8px">聽上下課鐘聲</button>`:'讓校園更漂亮'}</p>${up}<div class="row">${b.type==='gate'?'':`<button class="btn ghostbtn danger" data-demo="${b.id}">拆除</button>`}<button class="btn ghostbtn" data-move="${b.id}">移動位置</button><button class="btn ghostbtn" data-close="1">關閉</button></div>`);
+  openSheet(`<div class="sh-h"><h2>${c.name}</h2><span class="lvs">${[1,2,3].filter(i=>i<=(c.max||3)).map(i=>`<span class="lv ${i<=b.level?'on':''}">★</span>`).join('')}</span></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">${c.ppl?`現在帶來 ${c.ppl+2*(b.level-1)} 位老師和同學${b.type==='health'?'，護理師阿姨也在這裡':''}`:b.type==='gate'?'星星小學的大門，新來的老師和同學都從這裡進學校。校門可以升級，也可以移動位置。':b.type==='guardhouse'?'警衛叔叔在這裡守護校園':b.type==='equip'?'體育老師在這裡準備上課的器材':b.type==='principal'?'校長在這裡辦公':b.type==='recycle'?'清潔工伯伯在這裡整理資源回收':b.type==='clocktower'?`${timeWords()}。鐘塔的指針就是現在的時間。<br><button class="btn" data-time="1" style="margin-top:8px">再報一次時間</button> <button class="btn ghostbtn" data-bell="1" style="margin-top:8px">聽上下課鐘聲</button>`:b.type==='turf'?`草皮把校園的土地變大，鋪在草地旁邊，就可以在上面蓋新設施。${turfOccupied(b)?'這塊草皮上面有設施，要先拆除設施，才能拆除草皮。':''}`:'讓校園更漂亮'}</p>${up}<div class="row">${b.type==='gate'||(b.type==='turf'&&turfOccupied(b))?'':`<button class="btn ghostbtn danger" data-demo="${b.id}">拆除</button>`}${b.type==='turf'?'':`<button class="btn ghostbtn" data-move="${b.id}">移動位置</button>`}<button class="btn ghostbtn" data-close="1">關閉</button></div>`);
 }
 function askDemolish(id){const b=S.campus.buildings.find(x=>x.id===id);if(!b)return;const c=CAT[b.type];openSheet(`<div class="sh-h"><h2>要拆除${c.name}嗎？</h2></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">拆除後這個設施會消失，用掉的星星不會退回${c.ppl?`，也會少 ${c.ppl+2*(b.level-1)} 位老師和同學`:''}。</p><div class="row"><button class="btn ghostbtn" data-demono="${b.id}">否</button><button class="btn danger" data-demoyes="${b.id}">是，拆除</button></div>`)}
 function demolish(id){
   const i=S.campus.buildings.findIndex(x=>x.id===id);if(i<0)return;const b=S.campus.buildings[i],c=CAT[b.type];
+  if(b.type==='turf'&&turfOccupied(b)){toast('上面有設施，要先拆除設施');return}
   S.campus.buildings.splice(i,1);save();closeSheet();
   const el=bEl(id);
   if(el){for(let k=0;k<10;k++){const d=document.createElement('div');d.className='dust';d.style.left=(el.offsetLeft+Math.random()*el.offsetWidth)+'px';d.style.top=(el.offsetTop+el.offsetHeight-14)+'px';d.style.setProperty('--dx',(Math.random()*40-20)+'px');mapEl.appendChild(d);setTimeout(()=>d.remove(),850)}el.classList.add('gone');setTimeout(()=>el.remove(),700)}
@@ -1021,7 +1057,7 @@ function show(v){
   view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('#vtitle').textContent=TITLES[v];
-  if(v==='today')renderToday();if(v==='week')renderWeek();if(v==='rewards')renderRewards();if(v==='campus')renderCbar();
+  if(v==='today')renderToday();if(v==='week')renderWeek();if(v==='rewards')renderRewards();if(v==='campus'){renderCbar();if(!campusScrolled){campusScrolled=true;wrap.scrollLeft=PADL+480-16;wrap.scrollTop=PADT+180-40}}
   closeSheet();
 }
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
@@ -1292,8 +1328,19 @@ function pReview(){
   $('#p-review').querySelectorAll('[data-rv]').forEach(t=>t.oninput=()=>{const o=S.reviews[wk]||(S.reviews[wk]={});o[t.dataset.rv]=t.value;save()});
 }
 /* settings */
-const APP_VERSION='1.01';
+const APP_VERSION='2.00';
 const CHANGELOG=[
+  {v:'2.00',date:'2026-12-08',kind:'大改版',items:[
+    '新增「校園收益」：校園花費的星星總數 × 收益率（預設 10%，可設 1～15%），無條件進位，每週結算一次，不超過每週上限（預設 100，可自己設定）；該週達成率要有 80% 才發，沒達標就是 0',
+    '校園收益只算目前還在的設施，校門升級也算；結算時間過後第一台打開 App 的裝置補結算，多台手機不會重複發，好幾天沒開會一週一週補發',
+    '「我的校園」上方多了一列：校園花費、這週達成率、每週收益，以及下次結算時間；結算後孩子會看到「校園收益來了」',
+    '新增「每週起始日」（週一或週日）和結算時間：孩子的「這週」、全週獎勵、每週復盤、Excel 報表和校園收益都用同一個一週',
+    '家長設定「達成獎勵」改名「達成獎勵與校園收益」，新增校園收益、每週起始日與結算時間的設定，以及已發校園收益的紀錄',
+    '沙坑、遊戲場、籃球場、田徑場、游泳池改成地面型設施，人物會走在上面，不會被設施的圖蓋住',
+    '人物走進游泳池會換上泳衣：男生穿泳褲，女生穿泳裝；校長、警衛、護理師、清潔工不會去游泳池',
+    '新增「草皮」（植物，1×1 格，4 顆星，不能升級）：鋪在草地旁邊的空地上，擴大可以蓋設施的土地；可以連續鋪，草皮上有設施時不能拆除',
+    '校園地圖變大成 40×16 格，原本的草地和已蓋好的設施位置完全不變，四周是可以擴建的空地；人物只會在草地上走動',
+    '草皮也算校園花費（會有校園收益）']},
   {v:'1.01',date:'2026-11-30',kind:'小改版',items:['新增每日達成率 100% 獎勵：當天排定的習慣全部完成，自動多給星星（預設 3 顆）','家長在「設定 → 達成獎勵」可以分別設定每日和全週的獎勵星星數，並查看已發的獎勵','孩子的「今天」畫面會提示每日獎勵，拿到時跳出慶祝畫面']},
   {v:'1.00',date:'2026-11-27',kind:'正式版',items:['孩子畫面：今天打卡（記錄打卡時間）、我的校園（模擬校園、可縮放）、獎勵商店、這週達成率','家長畫面：總覽、紀錄月曆、每週復盤與自訂日期區間、Excel 報表匯出','設定：習慣與自訂時段、獎勵、星星調整、達成獎勵、作息時間、校園人數、家庭成員與邀請碼','雲端同步（Firebase）與訪客單機模式','新增「版本」頁，開始記錄版本']}
 ];
