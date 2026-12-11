@@ -92,6 +92,17 @@ nav.tabs button.on span{filter:none;opacity:1;transform:scale(1.12)}
 .zoomctl button{border:0;background:none;width:46px;height:46px;font-size:24px;font-weight:900}
 .zoomctl span{min-width:52px;text-align:center;font-weight:900;font-size:14px}
 .placebar.on~.zoomctl{display:none}
+.placebar.on~.mebtn{display:none}
+.mebtn{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:78px;z-index:20;border:2px solid var(--line);background:#fff;border-radius:16px;padding:8px 14px;font-weight:900;font-size:15px;box-shadow:0 4px 0 var(--line)}
+.npc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.npc .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:1px;font-size:11px;font-weight:900;white-space:nowrap;color:#2d2a26;background:rgba(255,255,255,.85);border-radius:8px;padding:0 5px;line-height:15px;pointer-events:none}
+.npc.me .tag{background:#ffbe1a;color:#5a3b00}
+.avprev{display:flex;justify-content:center;gap:12px;background:#eaf6df;border-radius:18px;padding:8px;margin:8px 0;position:sticky;top:-18px;z-index:3;box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
+.avprev svg{width:84px;height:126px}
+.avprev.small svg{width:68px;height:100px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.swc{width:38px;height:38px;border-radius:50%;border:2px solid #dfe6ef}
+.swc.on{outline:3px solid #3d6fd1;outline-offset:2px}
 #world{position:absolute;left:32px;top:64px;transform-origin:0 0;width:2400px;height:960px}
 #ground{position:absolute;inset:0;border-radius:26px;background:radial-gradient(circle at 30% 30%,#d3bf8f 0 2px,transparent 3px) 0 0/38px 38px,radial-gradient(circle at 70% 70%,#c8b27e 0 2px,transparent 3px) 0 0/52px 52px,#dccb9f;box-shadow:0 0 0 8px #d8b483,0 0 0 13px #b98d55}
 #map{position:absolute;left:480px;top:180px;width:1440px;height:540px;background:radial-gradient(circle at 30% 30%,#a3dd7d 0 2px,transparent 3px) 0 0/34px 34px,radial-gradient(circle at 70% 70%,#84c862 0 2px,transparent 3px) 0 0/46px 46px,#8fd16a}
@@ -305,6 +316,7 @@ input[type=date]{font:inherit;font-size:16px;border:1.5px solid #cfd8e3;border-r
     <div class="mapwrap" id="wrap"><div class="mapin"><div id="world"><div id="ground"></div><div id="map"></div></div></div></div>
     <button class="fab" id="fab">＋ 建造</button>
     <div class="placebar" id="placebar"><span id="pbtxt"></span><button class="btn ghostbtn" id="pbcancel">取消</button><button class="btn" id="pbok">蓋在這裡</button></div>
+    <button class="mebtn" id="meBtn">🧒 我的角色</button>
     <div class="zoomctl"><button id="zout" aria-label="縮小">－</button><span id="zlv">100%</span><button id="zin" aria-label="放大">＋</button></div>
   </section>
   <section id="rewards" class="view"></section>
@@ -428,7 +440,7 @@ function seed(demo){
   }
   return st;
 }
-function ensure(st){st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;if(st.incRate===undefined)st.incRate=10;if(st.incCap===undefined)st.incCap=100;if(st.weekStart===undefined)st.weekStart=1;if(!st.settleTime)st.settleTime='00:00';st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
+function ensure(st){st.me=Object.assign({name:'',sex:'g',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'},st.me||{});st.names=st.names||{};st.looks=st.looks||{};st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;if(st.incRate===undefined)st.incRate=10;if(st.incCap===undefined)st.incCap=100;if(st.weekStart===undefined)st.weekStart=1;if(!st.settleTime)st.settleTime='00:00';st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return ensure(JSON.parse(t))}catch(e){}return ensure(seed(true))}
 let S=load();
 function logStar(d,text){const e={d,text:String(text),at:new Date().toISOString()};S.starLog.push(e);if(S.starLog.length>300)S.starLog.splice(0,S.starLog.length-300);if(CLOUD&&CLOUD.ready)F.addDoc(F.collection(CLOUD.ref,'logs'),{...e,by:CLOUD.user.uid}).catch(err=>console.warn(err))}
@@ -642,7 +654,14 @@ function mini(type,lv){const c=CAT[type],W=c.w*CELL,H=c.h*CELL;return `<svg view
 const SKIN='#ffd9b8';
 const ADULT=p=>['ft','mt','pr','gd','nurse','clean','pe'].includes(p.role);
 /* 游泳池：走進泳池的人會換上泳衣（男生泳褲、女生泳裝） */
-const FEMALE=p=>['g','ft','nurse'].includes(p.role);
+const DEF_SEX=r=>['g','ft','nurse'].includes(r)?'g':'b';
+const sexOf=p=>{if(p.role==='me')return S.me.sex||'g';const lk=S.looks&&S.looks[lookKey(p)];return (lk&&lk.sex)||DEF_SEX(p.role)};
+const FEMALE=p=>sexOf(p)==='g';
+/* 女生的睫毛、腮紅、男生的鬍子 */
+const LASH=`<path d="M-3.1 -26.9l-1.1-.8M-3.2 -26.1l-1.2-.1M3.1 -26.9l1.1-.8M3.2 -26.1l1.2-.1" stroke="#333" stroke-width=".55" stroke-linecap="round"/>`;
+const BLUSH=`<ellipse cx="-3.9" cy="-24.4" rx="1.4" ry=".85" fill="#ff7f9e" opacity=".55"/><ellipse cx="3.9" cy="-24.4" rx="1.4" ry=".85" fill="#ff7f9e" opacity=".55"/>`;
+const beardSVG=c=>`<path d="M-5.9 -26q.2 5.6 5.9 6q5.7-.4 5.9-6q-1.4 1.8-3.2 1.7q-1.2-1.3-2.7-1.3t-2.7 1.3q-1.8.1-3.2-1.7z" fill="${c}"/>`;
+const MOUTH=`<path d="M-1.6 -23.5q1.6 1.2 3.2 0" stroke="#c45" stroke-width=".9" fill="none"/>`;
 function swimBody(p){
   const f=FEMALE(p),ad=ADULT(p),w=ad?6:5.5,col=p.shirt&&f?['#ff7eb6','#5fd0c4','#b388ff','#ff9e7a'][SHIRTS.indexOf(p.shirt)%4]:p.shirt?['#3d9bf0','#3d6fd1','#2c7fb8'][SHIRTS.indexOf(p.shirt)%3]:({ft:'#ff7eb6',nurse:'#5fd0c4',mt:'#3d9bf0',pe:'#e5484d',pr:'#7c8aa5',gd:'#3d5f9a',clean:'#4cb653'}[p.role]||'#3d9bf0');
   const skin=`<rect x="${-w}" y="-21" width="${2*w}" height="${ad?12.5:9}" rx="3" fill="${SKIN}"/>`;
@@ -658,10 +677,80 @@ function swimHair(p){
   return `<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-2-13.2 0z" fill="${p.role==='pr'?'#bbb':h}"/>`;
 }
 const inPool=n=>S.campus.buildings.some(b=>b.type==='pool'&&n.x>=b.c*CELL+10&&n.x<=b.c*CELL+170&&n.y>=b.r*CELL+30&&n.y<=b.r*CELL+118);
+/* 孩子專屬角色 */
+const AV_HAIR=[['bald','光頭'],['short','短髮'],['long','長髮'],['pony','馬尾'],['twin','雙馬尾'],['bun','丸子頭'],['bob','鮑伯頭']];
+const AV_TOP=[['tee','T 恤'],['long','長袖'],['hood','連帽外套']];
+const AV_BOT=[['shorts','短褲'],['pants','長褲'],['skirt','裙子']];
+const AV_HC=['#3b2a20','#6b4226','#a0522d','#d9a441','#f0d58c','#1e1e1e','#c0392b','#8e44ad'];
+const AV_SKIN=['#ffe6cf','#ffd9b8','#e8b48a','#b8805a'];
+const AV_CL=['#ff9e7a','#ff7eb6','#ffd23f','#7cc65a','#5fd0c4','#3d9bf0','#b388ff','#2e3b63'];
+function hairParts(hair,h){return {
+  back:{long:`<path d="M-7 -27a7 7 0 0 1 14 0v8h-2.5v-7h-9v7h-2.5z" fill="${h}"/>`,bob:`<path d="M-7.2 -26.5a7.2 7.2 0 0 1 14.4 0v4.5h-2.4v-3.5h-9.6v3.5h-2.4z" fill="${h}"/>`,pony:`<path d="M6 -29q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`,twin:`<path d="M-6.5 -28q-5 1-4 7q1 3 3 3q-1-4 1-7zM6.5 -28q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`}[hair]||'',
+  cap:hair==='bald'?'':hair==='short'?`<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-2-13.2 0z" fill="${h}"/>`:`<path d="M-6.9 -27.5a6.9 6.9 0 0 1 13.8 0q-3 -1.5-6.9-1.2q-4 .2-6.9 1.2z" fill="${h}"/>`,
+  bun:hair==='bun'?`<circle cx="0" cy="-34.3" r="3" fill="${h}"/>`:''}}
+/* 大人：制服款式固定，可換髮型、髮色、膚色、制服顏色 */
+const ROLE_UC={ft:'#9b6bd6',mt:'#7cc4ff',pr:'#5b6270',gd:'#2f4a7a',pe:'#e5484d',nurse:'#ffffff',clean:'#ff9a3c'};
+const ROLE_HAIR={ft:'long',nurse:'bob',mt:'short',pr:'bald',gd:'short',pe:'short',clean:'short'};
+/* 大人換性別時的預設髮型 */
+const ROLE_HAIR_G={ft:'long',mt:'long',nurse:'bob',pr:'bun',gd:'pony',pe:'pony',clean:'bun'},ROLE_HAIR_B={ft:'short',mt:'short',nurse:'short',pr:'bald',gd:'short',pe:'short',clean:'short'};
+const adultHair=(r,sex)=>(sex==='g'?ROLE_HAIR_G:ROLE_HAIR_B)[r];
+const ROLE_LABEL={ft:'女老師',mt:'男老師',pr:'校長',gd:'警衛',pe:'體育老師',nurse:'護理師',clean:'清潔工'};
+const sexOfRole=r=>{const lk=S.looks&&S.looks['s_'+r];return (lk&&lk.sex)||DEF_SEX(r)};
+const labelOf=p=>(p.role==='ft'||p.role==='mt')?(sexOf(p)==='g'?'女老師':'男老師'):ROLE_LABEL[p.role];
+/* 職員稱呼跟著性別 */
+const CALL={gd:['警衛叔叔','警衛阿姨'],nurse:['護理師叔叔','護理師阿姨'],clean:['清潔工伯伯','清潔工婆婆']};
+const callOf=r=>CALL[r][sexOfRole(r)==='g'?1:0];
+function shade(hex,f){const n=parseInt(hex.slice(1),16),t=f<0?0:255,p=Math.abs(f);const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round((t-v)*p+v));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
+function adultSVG(p,lk,swim,w,hgt){
+  const sk=lk.skin,uc=lk.uc||ROLE_UC[p.role],dk=shade(uc,-.3),lt=shade(uc,.3),hp=hairParts(lk.hair,lk.hc);
+  const legs=c=>`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${c}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${c}"/>`;
+  const hat={gd:`<path d="M-7 -29.5h14v-2.5a7 4.5 0 0 0-14 0z" fill="${dk}"/><rect x="-8.5" y="-30" width="13" height="2" rx="1" fill="${shade(uc,-.45)}"/><circle cx="0" cy="-32" r="1.3" fill="#ffd23f"/>`,
+    pe:`<path d="M-7 -29h14v-2.5a7 4.5 0 0 0-14 0z" fill="${uc}"/><rect x="-1" y="-30.5" width="10" height="2" rx="1" fill="${dk}"/>`,
+    clean:`<path d="M-7 -29h14v-2a7 4.5 0 0 0-14 0z" fill="${dk}"/><rect x="-1" y="-30.5" width="10" height="2" rx="1" fill="${dk}"/>`,
+    nurse:`<path d="M-5 -33h10l-1.5 4h-7z" fill="#fff" stroke="#d8e6ee" stroke-width=".6"/><path d="M-.8 -32.4h1.6v1h1v1.6h-1v1h-1.6v-1h-1v-1.6h1z" fill="#e5484d"/>`}[p.role];
+  const fem=(lk.sex||DEF_SEX(p.role))==='g';
+  const face=`<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>`,eyes=`<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>`+(fem?LASH+(lk.blush?BLUSH:''):(lk.beard?beardSVG(lk.hc):''))+MOUTH;
+  const tufts=lk.hair==='bald'?`<path d="M-6.6 -26q0-3 1.6-4v5zM6.6 -26q0-3-1.6-4v5z" fill="${lk.hc}"/>`:'';
+  const glasses=p.role==='pr'?`<g fill="none" stroke="#333" stroke-width=".8"><circle cx="-2.4" cy="-26.6" r="2"/><circle cx="2.4" cy="-26.6" r="2"/></g>`:'';
+  const head=hp.back+face+tufts+(hat?(p.role==='nurse'?hp.cap+hat:hat):hp.cap+hp.bun)+eyes+glasses;
+  let b;
+  if(swim){const f=fem;b=legs(sk)+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="${sk}"/>`+(f?`<path d="M-5.5 -20.5h11v11q0 2.5-2.5 2.5h-6q-2.5 0-2.5-2.5z" fill="${uc==='#ffffff'?'#5fd0c4':uc}"/>`:`<rect x="-6" y="-14" width="12" height="5.5" rx="1.5" fill="${uc==='#ffffff'?'#3d9bf0':uc}"/>`)+head}
+  else b={
+    ft:legs(sk)+`<path d="M-5.5 -21h11l3 13h-17z" fill="${uc}"/><rect x="-6.5" y="-21" width="13" height="4" rx="2" fill="${lt}"/>`,
+    mt:legs('#2e3b63')+`<rect x="-6" y="-21" width="12" height="12" rx="3" fill="${uc}"/><path d="M0 -21l-1.6 2.5 1.6 6 1.6-6z" fill="#e8634f"/>`,
+    pr:legs(dk)+`<rect x="-6.5" y="-21" width="13" height="12.5" rx="3" fill="${uc}"/>`+(fem?`<path d="M-3.6 -21q3.6 3 7.2 0l-.6 1.8q-3 2-6 0z" fill="#d9503d"/><path d="M.6 -19.6l1.4 4.2 1.2-.6-1.2-3.8z" fill="#d9503d"/>`:`<path d="M0 -21l-1.6 2.5 1.6 6 1.6-6z" fill="#d9503d"/>`),
+    gd:legs(dk)+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="${uc}"/><rect x="-3.5" y="-19" width="2.5" height="2.5" fill="#ffd23f"/><path d="M-6 -15h12" stroke="${shade(uc,-.4)}" stroke-width="1.4"/>`,
+    pe:legs(dk)+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="${uc}"/><path d="M-6 -18h12M-6 -15.5h12" stroke="#fff" stroke-width="1"/><path d="M-3 -21l3 5 3-5" fill="none" stroke="#555" stroke-width=".8"/><circle cx="0" cy="-15.6" r="1.3" fill="#c0c0c0" stroke="#555" stroke-width=".5"/>`,
+    nurse:legs(sk)+`<path d="M-5.5 -21h11l2.5 13h-16z" fill="${uc}" stroke="#d8e6ee" stroke-width=".8"/><path d="M-1.4 -18h2.8v1.6h1.6v2.8h-1.6v1.6h-2.8v-1.6h-1.6v-2.8h1.6z" fill="#e5484d"/>`,
+    clean:legs(dk)+`<rect x="-6" y="-21" width="12" height="13" rx="3" fill="${uc}"/><path d="M-6 -16h12" stroke="#ffe08a" stroke-width="1.6"/><path d="M8 -26L11 -3" stroke="#a8643c" stroke-width="1.6"/><path d="M8 -3h7l-1 3h-6z" fill="#d9a520"/>`}[p.role]+head;
+  return `<svg class="fig" width="${w||38}" height="${hgt||59}" viewBox="-13 -38 26 39"><ellipse cx="0" cy="-1" rx="7" ry="2.2" fill="#000" opacity=".18"/>${b}</svg>`;
+}
+const lookKey=p=>p.ri!==undefined?'r'+p.ri:'s_'+p.role;
+function meParts(av,swim){
+  const sk=av.skin,h=av.hc;
+  const back={long:`<path d="M-7 -27a7 7 0 0 1 14 0v8h-2.5v-7h-9v7h-2.5z" fill="${h}"/>`,bob:`<path d="M-7.2 -26.5a7.2 7.2 0 0 1 14.4 0v4.5h-2.4v-3.5h-9.6v3.5h-2.4z" fill="${h}"/>`,pony:`<path d="M6 -29q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`,twin:`<path d="M-6.5 -28q-5 1-4 7q1 3 3 3q-1-4 1-7zM6.5 -28q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`}[av.hair]||'';
+  const cap=av.hair==='bald'?'':av.hair==='short'?`<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-2-13.2 0z" fill="${h}"/>`:`<path d="M-6.9 -27.5a6.9 6.9 0 0 1 13.8 0q-3 -1.5-6.9-1.2q-4 .2-6.9 1.2z" fill="${h}"/>`;
+  const bun=av.hair==='bun'?`<circle cx="0" cy="-34.3" r="3" fill="${h}"/>`:'';
+  const head=`${back}<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>${cap}${bun}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${av.sex==='g'?LASH:''}${MOUTH}`;
+  const legC=(!swim&&av.bot==='pants')?av.bc:sk;
+  const legs=`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${legC}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${legC}"/>`;
+  if(swim){const f=av.sex==='g';const torso=`<rect x="-5.5" y="-21" width="11" height="9" rx="3" fill="${sk}"/>`;
+    return legs+torso+(f?`<path d="M-5 -20.5h10v8q0 2.5-2.5 2.5h-5q-2.5 0-2.5-2.5z" fill="${av.tc}"/><path d="M-3.5 -21l1 3M3.5 -21l-1 3" stroke="${av.tc}" stroke-width="1.2"/>`:`<rect x="-5.5" y="-13" width="11" height="5" rx="1.5" fill="${av.tc}"/>`)+head}
+  let top=`<rect x="-5.5" y="-21" width="11" height="9" rx="3" fill="${av.tc}"/>`;
+  if(av.top==='long')top=`<rect x="-7.6" y="-20.5" width="2.6" height="8.5" rx="1.3" fill="${av.tc}"/><rect x="5" y="-20.5" width="2.6" height="8.5" rx="1.3" fill="${av.tc}"/>`+top;
+  if(av.top==='hood')top=`<rect x="-7.6" y="-20.5" width="2.6" height="8.5" rx="1.3" fill="${av.tc}"/><rect x="5" y="-20.5" width="2.6" height="8.5" rx="1.3" fill="${av.tc}"/>`+top+`<path d="M-4.5 -21.5q4.5 3 9 0" stroke="#fff" stroke-width="1.1" fill="none" opacity=".75"/><rect x="-3" y="-16" width="6" height="2.6" rx="1" fill="#fff" opacity=".35"/><path d="M-1 -20v2.5M1 -20v2.5" stroke="#fff" stroke-width=".6"/>`;
+  const bot=av.bot==='skirt'?`<path d="M-6 -13h12l2 5h-16z" fill="${av.bc}"/>`:`<rect x="-5.5" y="-13" width="11" height="5" rx="1.5" fill="${av.bc}"/>`;
+  return legs+bot+top+head;
+}
+function meSVG(av,w,hgt,swim){return `<svg class="fig" width="${w}" height="${hgt}" viewBox="-13 -38 26 39"><ellipse cx="0" cy="-1" rx="7" ry="2.2" fill="#000" opacity=".18"/>${meParts(av,swim)}</svg>`}
 function personSVG(p,swim){
+  if(p.role==='me')return meSVG(S.me,34,51,swim);
+  const lk=S.looks[lookKey(p)];
+  if(lk)return (p.role==='g'||p.role==='b')?meSVG(lk,34,51,swim):adultSVG(p,lk,swim);
+  if(ADULT(p))return adultSVG(p,lookDefault({kind:'adult',p}),swim);
   const h='#3b2a20';
   const legs=col=>`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/>`;
-  const head=hair=>`<circle cx="0" cy="-27" r="6.5" fill="${SKIN}"/>${hair}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/><path d="M-1.6 -23.5q1.6 1.2 3.2 0" stroke="#c45" stroke-width=".9" fill="none"/>`;
+  const head=hair=>`<circle cx="0" cy="-27" r="6.5" fill="${SKIN}"/>${hair}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${FEMALE(p)?LASH:''}${MOUTH}`;
   let b;
   if(swim)b=legs(SKIN)+swimBody(p)+head(swimHair(p));
   else if(p.role==='ft')b=legs(SKIN)+`<path d="M-5.5 -21h11l3 13h-17z" fill="#9b6bd6"/><rect x="-6.5" y="-21" width="13" height="4" rx="2" fill="#b58ce6"/>`+head(`<path d="M-7 -27a7 7 0 0 1 14 0v7h-2.5v-6h-9v6h-2.5z" fill="${h}"/>`);
@@ -677,7 +766,7 @@ function personSVG(p,swim){
   return `<svg class="fig" width="${ad?38:34}" height="${ad?58:50}" viewBox="-13 -37 26 38"><ellipse cx="0" cy="-1" rx="7" ry="2.2" fill="#000" opacity=".18"/>${b}</svg>`;
 }
 /* fixed order: 1 female teacher, 14 students, male teacher, 13 students, principal */
-const ROLES=(()=>{const r=[{role:'ft'}];let k=0;const stu=()=>{const p={role:k%2===0?'g':'b',shirt:SHIRTS[k%SHIRTS.length]};k++;return p};for(let i=0;i<14;i++)r.push(stu());r.push({role:'mt'});for(let i=0;i<44;i++)r.push(stu());return r})();
+const ROLES=(()=>{const r=[{role:'ft'}];let k=0;const stu=()=>{const p={role:k%2===0?'g':'b',shirt:SHIRTS[k%SHIRTS.length]};k++;return p};for(let i=0;i<14;i++)r.push(stu());r.push({role:'mt'});for(let i=0;i<44;i++)r.push(stu());return r.map((p,i)=>Object.assign(p,{ri:i}))})();
 const population=()=>S.campus.buildings.reduce((a,b)=>a+(CAT[b.type].ppl?CAT[b.type].ppl+2*(b.level-1):0),0);
 
 /* ---------- campus ---------- */
@@ -715,6 +804,7 @@ wrap.addEventListener('dblclick',e=>{if(mode)return;clearTimeout(openT);if(zoom!
 wrap.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();applyZoom(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false});
 document.getElementById('zin').onclick=()=>applyZoom(zoom*1.25);
 document.getElementById('zout').onclick=()=>applyZoom(zoom/1.25);
+document.getElementById('meBtn').onclick=()=>openLook(staffN.me||{p:{role:'me'}});
 applyZoom(1);
 const npcs=[];
 let view='today',mode=null,ghost=null,buildTab='植物';
@@ -726,10 +816,14 @@ function gatePt(){const g=S.campus.buildings.find(b=>b.type==='gate');return {x:
 function makeNPC(p,x,y){
   const el=document.createElement('div');el.className='npc';el.innerHTML=`<div class="bob">${personSVG(p)}</div><div class="ic"></div>`;mapEl.appendChild(el);
   const ad=ADULT(p);el.style.width=(ad?38:34)+'px';el.style.height=(ad?58:50)+'px';
-  const n={p,el,x,y,tx:x,ty:y,hw:ad?19:17,hh:ad?57:49,state:'act',until:performance.now()+Math.random()*1500,speed:p.role==='pr'?20:p.role==='gd'?22:(p.role==='g'||p.role==='b')?34:26};
-  el._n=n;npcs.push(n);draw(n);return n;
+  const n={p,el,x,y,tx:x,ty:y,hw:ad?19:17,hh:ad?57:49,state:'act',until:performance.now()+Math.random()*1500,speed:p.role==='pr'?20:p.role==='gd'?22:(p.role==='g'||p.role==='b'||p.role==='me')?34:26};
+  if(p.role==='me')el.classList.add('me');
+  el._n=n;npcs.push(n);setTag(n);draw(n);return n;
 }
-const STAFF=[['principal','pr','校長來到星星小學了！'],['equip','pe','體育老師來上班了！'],['guardhouse','gd','警衛叔叔來上班了！'],['health','nurse','護理師阿姨來保健室上班了！'],['recycle','clean','清潔工伯伯來幫忙打掃了！']];
+const npcName=n=>n.p.role==='me'?(S.me.name||S.child.name||''):(S.names[lookKey(n.p)]||'');
+function setTag(n){let t=n.el.querySelector('.tag');const nm=npcName(n);if(!nm&&n.p.role!=='me'){if(t)t.remove();return}if(!t){t=document.createElement('div');t.className='tag';n.el.appendChild(t)}t.textContent=(n.p.role==='me'?'★ ':'')+nm}
+function refreshPeople(){npcs.forEach(n=>{setTag(n);n.el.querySelector('.bob').innerHTML=personSVG(n.p,!!n.swim)})}
+const STAFF=[['principal','pr','校長來到星星小學了！'],['equip','pe','體育老師來上班了！'],['guardhouse','gd',()=>callOf('gd')+'來上班了！'],['health','nurse',()=>callOf('nurse')+'來保健室上班了！'],['recycle','clean',()=>callOf('clean')+'來幫忙打掃了！']];
 let staffN={};
 const hasB=t=>S.campus.buildings.some(b=>b.type===t);
 const crowdN=()=>npcs.filter(n=>!n.staff);
@@ -738,13 +832,14 @@ function syncPeople(announce){
   const n=Math.min(S.maxPpl,population()),before=crowdN().length;
   while(crowdN().length<n)spawn(ROLES[crowdN().length],announce);
   while(crowdN().length>n){const x=crowdN().at(-1);x.el.remove();npcs.splice(npcs.indexOf(x),1)}
+  if(!staffN.me){const y=spawn({role:'me'},false);y.staff=true;staffN.me=y}
   STAFF.forEach(([bt,role,msg],k)=>{const x=staffN[role];
     if(!hasB(bt)&&x){x.el.remove();npcs.splice(npcs.indexOf(x),1);delete staffN[role]}
-    else if(hasB(bt)&&!x){const y=spawn({role},announce);y.staff=true;staffN[role]=y;if(announce)setTimeout(()=>toast(msg),900+k*300)}
+    else if(hasB(bt)&&!x){const y=spawn({role},announce);y.staff=true;staffN[role]=y;if(announce)setTimeout(()=>toast(typeof msg==='function'?msg():msg),900+k*300)}
   });
   if(announce&&n>before){
     const got=ROLES.slice(before,n);
-    if(got.some(p=>p.role==='mt'))setTimeout(()=>toast('男老師來了！'),900);
+    if(got.some(p=>p.role==='mt'))setTimeout(()=>toast(labelOf(ROLES.find(p=>p.role==='mt'))+'來了！'),900);
     else setTimeout(()=>toast(`有 ${n-before} 位新同學來上學了！`),900);
   }
   renderCbar();
@@ -762,7 +857,7 @@ function renderCampus(){mapEl.querySelectorAll('.bld').forEach(x=>x.remove());S.
 
 const INSIDE=['classroom','library','office','principal','sportscenter','health','auditorium','equip'];
 const EXIT_ICON={library:'📖',sportscenter:'💪',health:'🩹',auditorium:'🎵',equip:'⚽'};
-const ROLE_OK={office:['ft','mt'],principal:['pr'],guardhouse:['gd'],recycle:['clean'],equip:['pe'],pool:['g','b','ft','mt','pe'],turf:[]};
+const ROLE_OK={office:['ft','mt'],principal:['pr'],guardhouse:['gd'],recycle:['clean'],equip:['pe'],pool:['g','b','ft','mt','pe','me'],turf:[]};
 function pickTarget(n){
   const r=n.p.role;
   let bs=S.campus.buildings.filter(b=>b.type!=='gate'&&(!ROLE_OK[b.type]||ROLE_OK[b.type].includes(r)));
@@ -793,7 +888,7 @@ const inR=(m,p)=>m>=p[0]*60+p[1]&&m<p[2]*60+p[3];
 function periodNow(){const m=mins(new Date());return S.schedule.periods.find(p=>m>=toMin(p[0])&&m<toMin(p[1]))}
 function clockPhase(){const m=mins(new Date()),L=S.schedule.lunch;return periodNow()?'class':(m>=toMin(L[0])&&m<toMin(L[1]))?'lunch':'free'}
 const curPhase=()=>forcePhase||clockPhase();
-const goesIn=(n,ph)=>ph==='class'?['ft','mt','g','b'].includes(n.p.role):ph==='lunch'?['g','b'].includes(n.p.role):false;
+const goesIn=(n,ph)=>ph==='class'?['ft','mt','g','b','me'].includes(n.p.role):ph==='lunch'?['g','b','me'].includes(n.p.role):false;
 const classrooms=()=>S.campus.buildings.filter(b=>b.type==='classroom');
 function sendToClass(n,i){const cr=classrooms();if(!cr.length)return false;const b=cr[Math.max(0,i)%cr.length];clearAct(n);n.el.style.opacity=1;n.target=b;n.tx=b.c*CELL+CELL+(Math.random()*16-8);n.ty=(b.r+2)*CELL-2;n.state='toClass';return true}
 let AC=null;
@@ -842,8 +937,11 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(t-lastCheck>1000
 requestAnimationFrame(tick);
 function speak(n){
   const lines=n.p.role==='pe'?PE:n.p.role==='nurse'?NU:n.p.role==='clean'?CL:n.p.role==='gd'?GD:n.p.role==='pr'?PR:(n.p.role==='ft'||n.p.role==='mt')?TE:ST.concat(actH().map(h=>`我今天也有${h.title}喔！`));
+  const nm=npcName(n);let pick=lines[Math.floor(Math.random()*lines.length)];
+  if(n.p.role==='me')pick=[`我是${nm||'你'}！`,'今天也要加油！','我的學校越來越漂亮了！',...actH().map(h=>`我今天有${h.title}喔！`)][Math.floor(Math.random()*(3+actH().length))];
+  else if(nm&&Math.random()<.5)pick=`我是${nm}！`;
   let b=n.el.querySelector('.say');if(!b){b=document.createElement('div');b.className='say';n.el.appendChild(b)}
-  b.textContent=lines[Math.floor(Math.random()*lines.length)];n.say=true;clearTimeout(n.sayT);
+  b.textContent=pick;n.say=true;clearTimeout(n.sayT);
   if(n.state==='walk'||n.state==='act'){clearAct(n);n.state='act';n.until=performance.now()+2600}
   n.sayT=setTimeout(()=>{b.remove();n.say=false},2600);
 }
@@ -898,8 +996,72 @@ $('#pbok').onclick=()=>{
   const el=bldEl(b);el.innerHTML='';mapEl.appendChild(el);
   construct(el,()=>{el.innerHTML=svgFor(b.type,1);finish(el,b.type==='turf'?'草皮鋪好了！':`${c.name}蓋好了！`)});
 };
+/* 按住人物：取名字 */
+let lpT=null,lpFired=false,lpStart=null;
+worldEl.addEventListener('pointerdown',e=>{const np=e.target.closest('.npc');if(!np||mode)return;lpFired=false;lpStart={x:e.clientX,y:e.clientY};clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;clearTimeout(openT);nameSheet(np._n)},550)});
+worldEl.addEventListener('pointermove',e=>{if(lpStart&&Math.hypot(e.clientX-lpStart.x,e.clientY-lpStart.y)>10){clearTimeout(lpT);lpStart=null}});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>worldEl.addEventListener(ev,()=>{clearTimeout(lpT);lpStart=null}));
+worldEl.addEventListener('contextmenu',e=>{if(e.target.closest('.npc'))e.preventDefault()});
+let nameTarget=null;
+const targetOf=n=>n.p.role==='me'?{kind:'me',p:n.p}:(n.p.role==='g'||n.p.role==='b')?{kind:'stu',key:lookKey(n.p),p:n.p}:{kind:'adult',key:lookKey(n.p),p:n.p};
+function nameSheet(n){
+  nameTarget=n;const t=targetOf(n),cur=npcName(n);
+  const title=t.kind==='me'?'這是你！':t.kind==='stu'?'幫這位同學取名字':`幫${labelOf(n.p)||'這位'}取名字`;
+  openSheet(`<div class="sh-h"><h2>${title}</h2></div><div class="avprev small">${personSVG(n.p,false)}</div><label class="field"><span>${t.kind==='me'?'你的名字':'名字'}</span><input class="tx" id="npcNm" maxlength="8" value="${esc(cur)}" placeholder="${t.kind==='me'?'例如：小星星':t.kind==='stu'?'例如：小美':'例如：王老師'}"></label><div class="row"><button class="sbtn" data-pa="avedit">換造型</button>${cur&&t.kind!=='me'?'<button class="sbtn red" data-pa="nmclear">清除名字</button>':''}<button class="sbtn" data-close="1">取消</button><button class="sbtn pri" data-pa="nmsave">儲存</button></div>`);
+  setTimeout(()=>{const i=$('#npcNm');if(i)i.focus()},300);
+}
+function saveName(v){const n=nameTarget;if(!n)return;if(n.p.role==='me')S.me.name=v;else{const k=lookKey(n.p);if(v)S.names[k]=v;else delete S.names[k]}save();refreshPeople();closeSheet();toast(v?`好的，叫「${v}」！`:'已清除名字')}
+/* 造型設定（自己、同學、大人） */
+const ME_DEF={name:'',sex:'g',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'};
+let avDraft=null,avT=null,avReset=false;
+function lookDefault(t){
+  if(t.kind==='me')return Object.assign({},ME_DEF);
+  if(t.kind==='stu'){const g=(t.sex||DEF_SEX(t.p.role))==='g';return {sex:g?'g':'b',hair:g?'pony':'short',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:t.p.shirt||'#ff9e7a',bot:g?'skirt':'shorts',bc:g?'#ff8fb8':'#3d6fd1'}}
+  const sx=t.sex||DEF_SEX(t.p.role);
+  return {sex:sx,hair:adultHair(t.p.role,sx),hc:t.p.role==='pr'?'#bbbbbb':'#3b2a20',skin:'#ffd9b8',uc:ROLE_UC[t.p.role],beard:t.p.role==='pr'&&sx==='b',blush:false};
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* 隨機造型：依目前性別來配，偶爾抽到別的 */
+function lookRandom(t,sex){const g=sex==='g',ad=t.kind==='adult',odd=Math.random()<.15;
+  const hairs=odd?AV_HAIR.map(h=>h[0]).filter(h=>ad||h!=='bald'):g?['long','pony','twin','bun','bob']:(ad?['short','short','short','bald']:['short']);
+  const r={sex,hair:pick(hairs),hc:pick(ad?['#bbbbbb',...AV_HC]:AV_HC),skin:pick(AV_SKIN)};
+  if(ad)return Object.assign(r,{uc:pick([ROLE_UC[t.p.role],...AV_CL]),beard:!g&&Math.random()<(t.p.role==='pr'?.7:.35),blush:g&&Math.random()<.5});
+  const bots=Math.random()<.15?['shorts','pants','skirt']:g?['skirt','skirt','shorts','pants']:['shorts','pants'];
+  return Object.assign(r,{top:pick(AV_TOP)[0],tc:pick(AV_CL),bot:pick(bots),bc:pick(AV_CL)})}
+/* 換性別：還是原本預設的頭髮、下身，就換成新性別的預設；自己改過的保留 */
+function switchSex(d,t,nx){const old=d.sex||(t.kind==='me'?'g':DEF_SEX(t.p.role));if(old===nx)return;
+  const dOld=t.kind==='me'?lookDefault({kind:'stu',p:{role:old}}):lookDefault(Object.assign({},t,{sex:old})),dNew=t.kind==='me'?lookDefault({kind:'stu',p:{role:nx}}):lookDefault(Object.assign({},t,{sex:nx}));
+  if(d.hair===dOld.hair)d.hair=dNew.hair;
+  if(t.kind!=='adult'){if(d.bot===dOld.bot){d.bot=dNew.bot;if(d.bc===dOld.bc)d.bc=dNew.bc}}
+  else if(t.p.role==='pr'&&nx==='b'&&old==='g'&&d.hair==='bald')d.beard=true;
+  d.sex=nx}
+function openLook(n,nmOverride){avT=targetOf(n);avT.n=n;const cur=avT.kind==='me'?S.me:(S.looks[avT.key]||lookDefault(avT));avDraft=JSON.parse(JSON.stringify(cur));if(!avDraft.sex)avDraft.sex=avT.kind==='me'?'g':DEF_SEX(avT.p.role);avDraft.name=nmOverride!==undefined?nmOverride:(n.el?npcName(n):(S.me.name||''));avReset=false;avatarSheet()}
+function avatarSheet(){
+  const d=avDraft,t=avT,ad=t.kind==='adult';
+  const sw=(list,key)=>`<div class="swatches">${list.map(c=>`<button class="swc ${d[key]===c?'on':''}" style="background:${c}" data-pa="avset" data-k="${key}" data-v="${c}" aria-label="顏色"></button>`).join('')}</div>`;
+  const ch=(list,key)=>`<div class="chips">${list.map(([v,l])=>`<button class="chip ${(key==='beardS'?(d.beard?'1':'0'):key==='blushS'?(d.blush?'1':'0'):d[key])===v?'on':''}" data-pa="avset" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const prev=ad?adultSVG(t.p,d,false,84,130)+adultSVG(t.p,d,true,84,130):meSVG(d,120,180,false)+meSVG(d,120,180,true);
+  const title=t.kind==='me'?'我的角色':t.kind==='stu'?'同學的造型':`${(t.p.role==='ft'||t.p.role==='mt')?(d.sex==='g'?'女老師':'男老師'):ROLE_LABEL[t.p.role]}的造型`;
+  const ucList=[ROLE_UC[t.p.role],...AV_CL.filter(c=>c!==ROLE_UC[t.p.role])];
+  openSheet(`<div class="sh-h"><h2>${title}</h2></div><div class="avprev">${prev}</div><p class="note" style="text-align:center;font-size:13px;margin:-4px 0 6px">左邊是平常的樣子，右邊是去游泳池的樣子</p>
+  <div class="row" style="justify-content:center;margin:0 0 6px"><button class="sbtn" data-pa="avrand">🎲 隨機造型</button><button class="sbtn" data-pa="avreset">↺ 恢復預設</button></div>
+  <label class="field"><span>名字</span><input class="tx" id="avNm" maxlength="8" value="${esc(d.name||'')}" placeholder="${t.kind==='me'?esc(S.child.name||''):'還沒取名字'}"></label>
+  <div class="field"><span>性別</span>${ch([['g','女生'],['b','男生']],'sex')}</div>
+  <div class="field"><span>髮型</span>${ch(AV_HAIR,'hair')}</div><div class="field"><span>髮色</span>${sw(ad?['#bbbbbb',...AV_HC]:AV_HC,'hc')}</div>
+  <div class="field"><span>膚色</span>${sw(AV_SKIN,'skin')}</div>
+  ${ad&&d.sex==='b'?`<div class="field"><span>鬍子</span>${ch([['1','有'],['0','沒有']],'beardS')}</div>`:''}${ad&&d.sex==='g'?`<div class="field"><span>腮紅</span>${ch([['1','有'],['0','沒有']],'blushS')}</div>`:''}
+  ${ad?`<div class="field"><span>制服顏色</span><p class="note" style="font-size:13px;margin:0">制服款式固定，第一個是原本的顏色${['gd','pe','clean','nurse'].includes(t.p.role)?'；戴帽子時只看得到後面的頭髮':''}</p>${sw(ucList,'uc')}</div>`:`<div class="field"><span>上衣</span>${ch(AV_TOP,'top')}${sw(AV_CL,'tc')}</div><div class="field"><span>下身</span>${ch(AV_BOT,'bot')}${sw(AV_CL,'bc')}</div>`}
+  <div class="row"><button class="sbtn" data-pa="avcancel">取消</button><button class="sbtn pri" data-pa="avsave">儲存</button></div>`);
+}
+function saveLook(){
+  const t=avT,nm=$('#avNm').value.trim(),d=Object.assign({},avDraft);delete d.name;
+  if(t.kind==='me'){S.me=Object.assign(d,{name:nm})}
+  else{if(avReset)delete S.looks[t.key];else S.looks[t.key]=d;if(nm)S.names[t.key]=nm;else delete S.names[t.key]}
+  avDraft=null;save();refreshPeople();closeSheet();toast(t.kind==='me'?'角色儲存好了！去校園找找看':'造型儲存好了！');
+}
 worldEl.addEventListener('click',e=>{
   const np=e.target.closest('.npc');
+  if(lpFired){lpFired=false;return}
   if(np&&!mode){speak(np._n);return}
   if(mode){const r=mapEl.getBoundingClientRect(),c=CAT[mode.type];mode.c=Math.max(WC0,Math.min(WC0+WCOLS-c.w,Math.floor((e.clientX-r.left)/zoom/CELL)-Math.floor(c.w/2)));mode.r=Math.max(WR0,Math.min(WR0+WROWS-c.h,Math.floor((e.clientY-r.top)/zoom/CELL)-Math.floor(c.h/2)));updGhost();return}
   const bl=e.target.closest('.bld');if(bl){clearTimeout(openT);const id=bl.dataset.id;openT=setTimeout(()=>openBld(id),280)}
@@ -921,7 +1083,7 @@ function openBld(id){
   let up;
   if(b.level>=(c.max||3))up=c.max===1?'':`<p class="note">已經是最高級了，好厲害！</p>`;
   else{const cost=c.cost[b.level],lack=cost-a;up=`<div class="upg"><span class="pv big">${mini(b.type,b.level+1)}</span><div><b>升到 ${b.level+1} 級</b><br><small>${UPNOTE[b.level+1]}${c.ppl?'，再多 2 人':''}</small><br><button class="btn" data-up="${b.id}" ${lack>0?'disabled':''}>${lack>0?`還差 ${lack} 顆星`:`升級（★ ${cost}）`}</button></div></div>`}
-  openSheet(`<div class="sh-h"><h2>${c.name}</h2><span class="lvs">${[1,2,3].filter(i=>i<=(c.max||3)).map(i=>`<span class="lv ${i<=b.level?'on':''}">★</span>`).join('')}</span></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">${c.ppl?`現在帶來 ${c.ppl+2*(b.level-1)} 位老師和同學${b.type==='health'?'，護理師阿姨也在這裡':''}`:b.type==='gate'?'星星小學的大門，新來的老師和同學都從這裡進學校。校門可以升級，也可以移動位置。':b.type==='guardhouse'?'警衛叔叔在這裡守護校園':b.type==='equip'?'體育老師在這裡準備上課的器材':b.type==='principal'?'校長在這裡辦公':b.type==='recycle'?'清潔工伯伯在這裡整理資源回收':b.type==='clocktower'?`${timeWords()}。鐘塔的指針就是現在的時間。<br><button class="btn" data-time="1" style="margin-top:8px">再報一次時間</button> <button class="btn ghostbtn" data-bell="1" style="margin-top:8px">聽上下課鐘聲</button>`:b.type==='turf'?`草皮把校園的土地變大，鋪在草地旁邊，就可以在上面蓋新設施。${turfOccupied(b)?'這塊草皮上面有設施，要先拆除設施，才能拆除草皮。':''}`:'讓校園更漂亮'}</p>${up}<div class="row">${b.type==='gate'||(b.type==='turf'&&turfOccupied(b))?'':`<button class="btn ghostbtn danger" data-demo="${b.id}">拆除</button>`}${b.type==='turf'?'':`<button class="btn ghostbtn" data-move="${b.id}">移動位置</button>`}<button class="btn ghostbtn" data-close="1">關閉</button></div>`);
+  openSheet(`<div class="sh-h"><h2>${c.name}</h2><span class="lvs">${[1,2,3].filter(i=>i<=(c.max||3)).map(i=>`<span class="lv ${i<=b.level?'on':''}">★</span>`).join('')}</span></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">${c.ppl?`現在帶來 ${c.ppl+2*(b.level-1)} 位老師和同學${b.type==='health'?'，'+callOf('nurse')+'也在這裡':''}`:b.type==='gate'?'星星小學的大門，新來的老師和同學都從這裡進學校。校門可以升級，也可以移動位置。':b.type==='guardhouse'?callOf('gd')+'在這裡守護校園':b.type==='equip'?'體育老師在這裡準備上課的器材':b.type==='principal'?'校長在這裡辦公':b.type==='recycle'?callOf('clean')+'在這裡整理資源回收':b.type==='clocktower'?`${timeWords()}。鐘塔的指針就是現在的時間。<br><button class="btn" data-time="1" style="margin-top:8px">再報一次時間</button> <button class="btn ghostbtn" data-bell="1" style="margin-top:8px">聽上下課鐘聲</button>`:b.type==='turf'?`草皮把校園的土地變大，鋪在草地旁邊，就可以在上面蓋新設施。${turfOccupied(b)?'這塊草皮上面有設施，要先拆除設施，才能拆除草皮。':''}`:'讓校園更漂亮'}</p>${up}<div class="row">${b.type==='gate'||(b.type==='turf'&&turfOccupied(b))?'':`<button class="btn ghostbtn danger" data-demo="${b.id}">拆除</button>`}${b.type==='turf'?'':`<button class="btn ghostbtn" data-move="${b.id}">移動位置</button>`}<button class="btn ghostbtn" data-close="1">關閉</button></div>`);
 }
 function askDemolish(id){const b=S.campus.buildings.find(x=>x.id===id);if(!b)return;const c=CAT[b.type];openSheet(`<div class="sh-h"><h2>要拆除${c.name}嗎？</h2></div><span class="pv big">${mini(b.type,b.level)}</span><p class="note">拆除後這個設施會消失，用掉的星星不會退回${c.ppl?`，也會少 ${c.ppl+2*(b.level-1)} 位老師和同學`:''}。</p><div class="row"><button class="btn ghostbtn" data-demono="${b.id}">否</button><button class="btn danger" data-demoyes="${b.id}">是，拆除</button></div>`)}
 function demolish(id){
@@ -1328,8 +1490,11 @@ function pReview(){
   $('#p-review').querySelectorAll('[data-rv]').forEach(t=>t.oninput=()=>{const o=S.reviews[wk]||(S.reviews[wk]={});o[t.dataset.rv]=t.value;save()});
 }
 /* settings */
-const APP_VERSION='2.00';
+const APP_VERSION='2.03';
 const CHANGELOG=[
+  {v:'2.03',date:'2026-12-11',kind:'小改版',items:['學生、我的角色、老師和所有職員都可以設定性別（女生／男生），取代原本的「游泳時穿」，泳衣會跟著性別','女生臉上有睫毛；女生大人可以加腮紅，男生大人可以加鬍子','新增「光頭」髮型','隨機造型會依性別來配，偶爾抽到別的；自己挑選時選項全部開放','換性別時，沒改過的頭髮和下身會換成新性別的預設，自己改過的會保留','校長：男校長預設光頭、白髮、鬍子；女校長預設灰白丸子頭、紅絲巾；眼鏡和西裝不變','稱呼跟著性別：警衛叔叔／阿姨、護理師叔叔／阿姨、清潔工伯伯／婆婆、女老師／男老師']},
+  {v:'2.02',date:'2026-12-11',kind:'小改版',items:['每個人物都可以取名字和換造型：按住人物約半秒，再按「換造型」','學生完全自訂：游泳時穿什麼、髮型、髮色、膚色、上衣和下身款式與顏色','老師、校長和職員：可換髮型、髮色、膚色和制服顏色，制服款式固定（領帶、眼鏡、警衛帽、護士帽、哨子、掃把都保留），方便認出身分','造型設定新增「隨機造型」和「恢復預設」','雲端權限規則更新：孩子的手機可以修改人物造型']},
+  {v:'2.01',date:'2026-12-11',kind:'小改版',items:['新增孩子專屬角色：一開始就在校園裡，不算在最多顯示人數內，頭上有星星和名字，會跟同學一起上課、午休、去游泳池','「我的校園」左下角新增「我的角色」：可設定名字、髮型（6 款）、髮色、膚色、上衣與下身款式和顏色、游泳時穿泳裝或泳褲，全部免費','按住同學約半秒可以幫他取名字，名字會顯示在腳下，點他時也會說「我是○○！」；按住自己的角色可以改名字或換造型','雲端權限規則更新：孩子的手機可以修改自己的角色和同學名字']},
   {v:'2.00',date:'2026-12-08',kind:'大改版',items:[
     '新增「校園收益」：校園花費的星星總數 × 收益率（預設 10%，可設 1～15%），無條件進位，每週結算一次，不超過每週上限（預設 100，可自己設定）；該週達成率要有 80% 才發，沒達標就是 0',
     '校園收益只算目前還在的設施，校門升級也算；結算時間過後第一台打開 App 的裝置補結算，多台手機不會重複發，好幾天沒開會一週一週補發',
@@ -1430,6 +1595,14 @@ function pAction(t){
   else if(a==='hedit')habitSheet(t.dataset.id);
   else if(a==='hicon'){hDraft.icon=t.dataset.v;setChip(t)}
   else if(a==='hcat'){hDraft.cat=t.dataset.v;setChip(t)}
+  else if(a==='nmsave')saveName($('#npcNm').value.trim());
+  else if(a==='nmclear')saveName('');
+  else if(a==='avedit'){const n=nameTarget,i=$('#npcNm');if(n)openLook(n,i?i.value.trim():undefined)}
+  else if(a==='avset'){avDraft.name=$('#avNm').value;const k=t.dataset.k,v=t.dataset.v;if(k==='sex')switchSex(avDraft,avT,v);else if(k==='beardS')avDraft.beard=v==='1';else if(k==='blushS')avDraft.blush=v==='1';else avDraft[k]=v;avReset=false;const y=$('#sheet').scrollTop;avatarSheet();$('#sheet').scrollTop=y}
+  else if(a==='avrand'){const nm=$('#avNm').value;avDraft=Object.assign(lookRandom(avT,avDraft.sex),{name:nm});avReset=false;const y=$('#sheet').scrollTop;avatarSheet();$('#sheet').scrollTop=y}
+  else if(a==='avreset'){const nm=$('#avNm').value;avDraft=Object.assign(lookDefault(avT),{name:nm});avReset=avT.kind!=='me';const y=$('#sheet').scrollTop;avatarSheet();$('#sheet').scrollTop=y}
+  else if(a==='avcancel'){avDraft=null;closeSheet()}
+  else if(a==='avsave')saveLook();
   else if(a==='hslot'){hDraft.slot=t.dataset.v;setChip(t)}
   else if(a==='hslotadd'){const b=$('#nsBox');b.hidden=!b.hidden;if(!b.hidden)$('#nsName').focus()}
   else if(a==='hslotsave'){const nm=$('#nsName').value.trim();if(!nm){toast('請輸入時段名稱');return}if(S.slots.some(x=>x.name===nm)){toast('已經有這個時段了');return}hDraft.title=$('#hT').value;const ns={id:'s'+Date.now().toString(36),name:nm,start:$('#nsStart').value||''};S.slots.push(ns);hDraft.slot=ns.id;save();drawHabitSheet(S.habits.some(h=>h.id===hDraft.id));toast('已新增時段：'+nm)}
@@ -1485,13 +1658,13 @@ function onbMsg(m){$('#onbMsg').textContent=m||''}
 /* cloud document shape */
 function toCloud(st){const b={};st.campus.buildings.forEach(x=>{b[x.id]=x});const rd={};st.redemptions.forEach(x=>{rd[x.id]=x});
   return {v:1,stars:st.stars,habits:st.habits,checkins:st.checkins,campus:{b},rewards:st.rewards,redemptions:rd,child:st.child,pin:st.pin,notes:st.notes,reviews:st.reviews,
-    schedule:{periods:st.schedule.periods.map(p=>({s:p[0],e:p[1]})),lunch:st.schedule.lunch},maxPpl:st.maxPpl,bonusStars:st.bonusStars,dayBonusStars:st.dayBonusStars,bonusGiven:st.bonusGiven,slots:st.slots,incRate:st.incRate,incCap:st.incCap,weekStart:st.weekStart,settleTime:st.settleTime}}
+    schedule:{periods:st.schedule.periods.map(p=>({s:p[0],e:p[1]})),lunch:st.schedule.lunch},maxPpl:st.maxPpl,bonusStars:st.bonusStars,dayBonusStars:st.dayBonusStars,bonusGiven:st.bonusGiven,slots:st.slots,incRate:st.incRate,incCap:st.incCap,weekStart:st.weekStart,settleTime:st.settleTime,me:st.me,names:st.names,looks:st.looks}}
 function fromCloud(d){return {v:1,stars:d.stars||0,habits:d.habits||[],checkins:d.checkins||{},
   campus:{nextId:0,buildings:Object.values((d.campus&&d.campus.b)||{}).sort((x,y)=>(x.t||0)-(y.t||0))},
   rewards:d.rewards||[],redemptions:Object.values(d.redemptions||{}).sort((x,y)=>x.at>y.at?1:-1),child:d.child,pin:d.pin,notes:d.notes||{},reviews:d.reviews||{},
   schedule:d.schedule?{periods:(d.schedule.periods||[]).map(p=>[p.s,p.e]),lunch:d.schedule.lunch||DEF_SCHED.lunch.slice()}:undefined,
-  maxPpl:d.maxPpl,bonusStars:d.bonusStars,dayBonusStars:d.dayBonusStars,bonusGiven:d.bonusGiven||{},slots:d.slots,incRate:d.incRate,incCap:d.incCap,weekStart:d.weekStart,settleTime:d.settleTime,starLog:[],demo:false}}
-const DEPTH={checkins:2,campus:2,redemptions:1,notes:1,reviews:1,bonusGiven:1};
+  maxPpl:d.maxPpl,bonusStars:d.bonusStars,dayBonusStars:d.dayBonusStars,bonusGiven:d.bonusGiven||{},slots:d.slots,incRate:d.incRate,incCap:d.incCap,weekStart:d.weekStart,settleTime:d.settleTime,me:d.me,names:d.names,looks:d.looks,starLog:[],demo:false}}
+const DEPTH={checkins:2,campus:2,redemptions:1,notes:1,reviews:1,bonusGiven:1,names:1,looks:1};
 function flat(o){const out={};for(const k in o){if(k==='stars')continue;walk(o[k],k,DEPTH[k]||0,out)}return out}
 function walk(v,p,d,out){if(d>0&&v&&typeof v==='object'&&!Array.isArray(v)){for(const k in v)walk(v[k],p+'.'+k,d-1,out)}else{const c=JSON.parse(JSON.stringify(v===undefined?null:v));out[p]={v:c,s:JSON.stringify(c)}}}
 function setBase(){const cur=flat(toCloud(S));base={};for(const k in cur)base[k]=cur[k].s;baseStars=S.stars}
