@@ -440,7 +440,11 @@ function seed(demo){
   }
   return st;
 }
-function ensure(st){st.me=Object.assign({name:'',sex:'g',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'},st.me||{});st.names=st.names||{};st.looks=st.looks||{};st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;if(st.incRate===undefined)st.incRate=10;if(st.incCap===undefined)st.incCap=100;if(st.weekStart===undefined)st.weekStart=1;if(!st.settleTime)st.settleTime='00:00';st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
+/* 2.x 的名字、造型代號（r0 女老師、r15 男老師、其餘是學生）換成 3.00 的代號 */
+let migLog=[];
+function migrateKeys(st){['names','looks'].forEach(sec=>{const o=st[sec];if(!o)return;Object.keys(o).forEach(k=>{const m=/^r(\d+)$/.exec(k);if(!m)return;const i=+m[1],nk=i===0?'t0':i===15?'t1':'p'+(i<15?i-1:i-2);if(!(nk in o))o[nk]=o[k];delete o[k];migLog.push([sec,k,nk])})})}
+function fixMigBase(){if(!migLog.length)return;migLog.forEach(([sec,k,nk])=>{base[sec+'.'+k]='old';delete base[sec+'.'+nk]});migLog=[];setTimeout(syncPush,800)}
+function ensure(st){st.me=Object.assign({name:'',sex:'g',lash:'1',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'},st.me||{});st.names=st.names||{};st.looks=st.looks||{};migrateKeys(st);st.maxPpl=Math.min(150,Math.max(1,st.maxPpl||30));st.child=st.child||{name:'小星星'};st.pin=st.pin||'0000';st.notes=st.notes||{};st.reviews=st.reviews||{};st.starLog=st.starLog||[];st.schedule=st.schedule||JSON.parse(JSON.stringify(DEF_SCHED));st.maxPpl=st.maxPpl||30;if(st.bonusStars===undefined)st.bonusStars=10;if(st.dayBonusStars===undefined)st.dayBonusStars=3;if(st.incRate===undefined)st.incRate=10;if(st.incCap===undefined)st.incCap=100;if(st.weekStart===undefined)st.weekStart=1;if(!st.settleTime)st.settleTime='00:00';st.bonusGiven=st.bonusGiven||{};if(!Array.isArray(st.slots)||!st.slots.length)st.slots=JSON.parse(JSON.stringify(DEF_SLOTS));const firstTimed=(st.slots.find(x=>x.start)||st.slots[0]).id;st.habits.forEach(h=>{if(h.active===undefined)h.active=true;h.cat=h.cat||'學習';if(!st.slots.some(x=>x.id===h.slot)){const m=st.slots.find(x=>x.name===h.slot);h.slot=m?m.id:firstTimed}});return st}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return ensure(JSON.parse(t))}catch(e){}return ensure(seed(true))}
 let S=load();
 function logStar(d,text){const e={d,text:String(text),at:new Date().toISOString()};S.starLog.push(e);if(S.starLog.length>300)S.starLog.splice(0,S.starLog.length-300);if(CLOUD&&CLOUD.ready)F.addDoc(F.collection(CLOUD.ref,'logs'),{...e,by:CLOUD.user.uid}).catch(err=>console.warn(err))}
@@ -658,7 +662,10 @@ const DEF_SEX=r=>['g','ft','nurse'].includes(r)?'g':'b';
 const sexOf=p=>{if(p.role==='me')return S.me.sex||'g';const lk=S.looks&&S.looks[lookKey(p)];return (lk&&lk.sex)||DEF_SEX(p.role)};
 const FEMALE=p=>sexOf(p)==='g';
 /* 女生的睫毛、腮紅、男生的鬍子 */
-const LASH=`<path d="M-3.1 -26.9l-1.1-.8M-3.2 -26.1l-1.2-.1M3.1 -26.9l1.1-.8M3.2 -26.1l1.2-.1" stroke="#333" stroke-width=".55" stroke-linecap="round"/>`;
+const LASH1=`<path d="M-3.1 -26.9l-1.1-.8M-3.2 -26.1l-1.2-.1M3.1 -26.9l1.1-.8M3.2 -26.1l1.2-.1" stroke="#333" stroke-width=".55" stroke-linecap="round"/>`;
+const LASH2=`<path d="M-3 -26.8q-.9-.6-1.6-.5M-2.6 -27.1q-.5-.9-1.1-1.2M-1.9 -27.2q-.1-1-.5-1.5M3 -26.8q.9-.6 1.6-.5M2.6 -27.1q.5-.9 1.1-1.2M1.9 -27.2q.1-1 .5-1.5" stroke="#333" stroke-linecap="round" fill="none" stroke-width=".5"/>`;
+/* 睫毛：0 無、1 睫毛1（小睫毛）、2 睫毛2（長翹睫毛） */
+const lashSVG=v=>v==='0'?'':v==='2'?LASH2:LASH1;
 const BLUSH=`<ellipse cx="-3.9" cy="-24.4" rx="1.4" ry=".85" fill="#ff7f9e" opacity=".55"/><ellipse cx="3.9" cy="-24.4" rx="1.4" ry=".85" fill="#ff7f9e" opacity=".55"/>`;
 const beardSVG=c=>`<path transform="translate(0 1)" d="M0 -25.2q-2.4-1-4.2.2q-.5.5-.4 1.4q1.6-.6 2.6-.5q1.2.1 2-.5q.8.6 2 .5q1-.1 2.6.5q.1-.9-.4-1.4q-1.8-1.2-4.2-.2z" fill="${c}"/>`;
 const MOUTH=`<path d="M-1.6 -23.5q1.6 1.2 3.2 0" stroke="#c45" stroke-width=".9" fill="none"/>`;
@@ -709,7 +716,7 @@ function adultSVG(p,lk,swim,w,hgt){
     clean:`<path d="M-7 -29h14v-2a7 4.5 0 0 0-14 0z" fill="${dk}"/><rect x="-1" y="-30.5" width="10" height="2" rx="1" fill="${dk}"/>`,
     nurse:`<path d="M-5 -33h10l-1.5 4h-7z" fill="#fff" stroke="#d8e6ee" stroke-width=".6"/><path d="M-.8 -32.4h1.6v1h1v1.6h-1v1h-1.6v-1h-1v-1.6h1z" fill="#e5484d"/>`}[p.role];
   const fem=(lk.sex||DEF_SEX(p.role))==='g';
-  const face=`<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>`,eyes=`<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>`+MOUTH+(fem?LASH+(lk.blush?BLUSH:''):(lk.beard?beardSVG(lk.hc):''));
+  const face=`<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>`,eyes=`<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>`+MOUTH+(fem?lashSVG(lk.lash)+(lk.blush?BLUSH:''):(lk.beard?beardSVG(lk.hc):''));
   const tufts=lk.hair==='bald'?`<path d="M-6.6 -26q0-3 1.6-4v5zM6.6 -26q0-3-1.6-4v5z" fill="${lk.hc}"/>`:'';
   const glasses=p.role==='pr'?`<g fill="none" stroke="#333" stroke-width=".8"><circle cx="-2.4" cy="-26.6" r="2"/><circle cx="2.4" cy="-26.6" r="2"/></g>`:'';
   const head=hp.back+face+tufts+(hat?(p.role==='nurse'?hp.cap+hat:hat):hp.cap+hp.bun)+eyes+glasses;
@@ -722,16 +729,16 @@ function adultSVG(p,lk,swim,w,hgt){
     gd:legs(dk)+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="${uc}"/><rect x="-3.5" y="-19" width="2.5" height="2.5" fill="#ffd23f"/><path d="M-6 -15h12" stroke="${shade(uc,-.4)}" stroke-width="1.4"/>`,
     pe:legs(dk)+`<rect x="-6" y="-21" width="12" height="12.5" rx="3" fill="${uc}"/><path d="M-6 -18h12M-6 -15.5h12" stroke="#fff" stroke-width="1"/><path d="M-3 -21l3 5 3-5" fill="none" stroke="#555" stroke-width=".8"/><circle cx="0" cy="-15.6" r="1.3" fill="#c0c0c0" stroke="#555" stroke-width=".5"/>`,
     nurse:legs(sk)+`<path d="M-5.5 -21h11l2.5 13h-16z" fill="${uc}" stroke="#d8e6ee" stroke-width=".8"/><path d="M-1.4 -18h2.8v1.6h1.6v2.8h-1.6v1.6h-2.8v-1.6h-1.6v-2.8h1.6z" fill="#e5484d"/>`,
-    clean:legs(dk)+`<rect x="-6" y="-21" width="12" height="13" rx="3" fill="${uc}"/><path d="M-6 -16h12" stroke="#ffe08a" stroke-width="1.6"/><path d="M8 -26L11 -3" stroke="#a8643c" stroke-width="1.6"/><path d="M8 -3h7l-1 3h-6z" fill="#d9a520"/>`}[p.role]+head;
+    clean:legs(dk)+`<rect x="-6" y="-21" width="12" height="13" rx="3" fill="${uc}"/><path d="M-6 -16h12" stroke="#ffe08a" stroke-width="1.6"/><path d="M8 -26L11 -3" stroke="#a8643c" stroke-width="1.6"/><path d="M8 -3h7l-1 3h-6z" fill="#d9a520"/>`}[(p.role==='ft'||p.role==='mt')?(fem?'ft':'mt'):p.role]+head;
   return `<svg class="fig" width="${w||38}" height="${hgt||59}" viewBox="-13 -38 26 39"><ellipse cx="0" cy="-1" rx="7" ry="2.2" fill="#000" opacity=".18"/>${b}</svg>`;
 }
-const lookKey=p=>p.ri!==undefined?'r'+p.ri:'s_'+p.role;
+const lookKey=p=>p.key||'s_'+p.role;
 function meParts(av,swim){
   const sk=av.skin,h=av.hc;
   const back={long:`<path d="M-7 -27a7 7 0 0 1 14 0v8h-2.5v-7h-9v7h-2.5z" fill="${h}"/>`,bob:`<path d="M-7.2 -26.5a7.2 7.2 0 0 1 14.4 0v4.5h-2.4v-3.5h-9.6v3.5h-2.4z" fill="${h}"/>`,pony:`<path d="M6 -29q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`,twin:`<path d="M-6.5 -28q-5 1-4 7q1 3 3 3q-1-4 1-7zM6.5 -28q5 1 4 7q-1 3-3 3q1-4-1-7z" fill="${h}"/>`}[av.hair]||'';
   const cap=av.hair==='bald'?'':av.hair==='short'?`<path d="M-6.6 -28a6.6 6.6 0 0 1 13.2 0q-6.6-2-13.2 0z" fill="${h}"/>`:`<path d="M-6.9 -27.5a6.9 6.9 0 0 1 13.8 0q-3 -1.5-6.9-1.2q-4 .2-6.9 1.2z" fill="${h}"/>`;
   const bun=av.hair==='bun'?`<circle cx="0" cy="-34.3" r="3" fill="${h}"/>`:'';
-  const head=`${back}<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>${cap}${bun}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${av.sex==='g'?LASH:''}${MOUTH}`;
+  const head=`${back}<circle cx="0" cy="-27" r="6.5" fill="${sk}"/>${cap}${bun}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${av.sex==='g'?lashSVG(av.lash):''}${MOUTH}`;
   const legC=(!swim&&av.bot==='pants')?av.bc:sk;
   const legs=`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${legC}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${legC}"/>`;
   if(swim){const f=av.sex==='g';const torso=`<rect x="-5.5" y="-21" width="11" height="9" rx="3" fill="${sk}"/>`;
@@ -750,7 +757,7 @@ function personSVG(p,swim){
   if(ADULT(p))return adultSVG(p,lookDefault({kind:'adult',p}),swim);
   const h='#3b2a20';
   const legs=col=>`<rect class="l1" x="-4.5" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/><rect class="l2" x="1" y="-9" width="3.5" height="8" rx="1.5" fill="${col}"/>`;
-  const head=hair=>`<circle cx="0" cy="-27" r="6.5" fill="${SKIN}"/>${hair}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${FEMALE(p)?LASH:''}${MOUTH}`;
+  const head=hair=>`<circle cx="0" cy="-27" r="6.5" fill="${SKIN}"/>${hair}<circle cx="-2.3" cy="-26.3" r=".9" fill="#333"/><circle cx="2.3" cy="-26.3" r=".9" fill="#333"/>${FEMALE(p)?LASH1:''}${MOUTH}`;
   let b;
   if(swim)b=legs(SKIN)+swimBody(p)+head(swimHair(p));
   else if(p.role==='ft')b=legs(SKIN)+`<path d="M-5.5 -21h11l3 13h-17z" fill="#9b6bd6"/><rect x="-6.5" y="-21" width="13" height="4" rx="2" fill="#b58ce6"/>`+head(`<path d="M-7 -27a7 7 0 0 1 14 0v7h-2.5v-6h-9v6h-2.5z" fill="${h}"/>`);
@@ -766,7 +773,10 @@ function personSVG(p,swim){
   return `<svg class="fig" width="${ad?38:34}" height="${ad?58:50}" viewBox="-13 -37 26 38"><ellipse cx="0" cy="-1" rx="7" ry="2.2" fill="#000" opacity=".18"/>${b}</svg>`;
 }
 /* fixed order: 1 female teacher, 14 students, male teacher, 13 students, principal */
-const ROLES=(()=>{const r=[{role:'ft'}];let k=0;const stu=()=>{const p={role:k%2===0?'g':'b',shirt:SHIRTS[k%SHIRTS.length]};k++;return p};for(let i=0;i<14;i++)r.push(stu());r.push({role:'mt'});for(let i=0;i<44;i++)r.push(stu());return r.map((p,i)=>Object.assign(p,{ri:i}))})();
+/* 3.00 名單：學生最多 150 位（p0、p1…），老師跟著教室（t0、t1…），名字和造型用這個代號記 */
+const STU=[],stuAt=i=>STU[i]||(STU[i]={role:i%2===0?'g':'b',shirt:SHIRTS[i%SHIRTS.length],key:'p'+i,si:i});
+const teaSex=i=>i===0?'g':i===1?'b':((((i+7)*2654435761)>>>13)&1?'g':'b');
+const teaP=i=>({role:teaSex(i)==='g'?'ft':'mt',key:'t'+i,ti:i});
 const population=()=>S.campus.buildings.reduce((a,b)=>a+(CAT[b.type].ppl?CAT[b.type].ppl+2*(b.level-1):0),0);
 
 /* ---------- campus ---------- */
@@ -828,29 +838,53 @@ function refreshPeople(){npcs.forEach(n=>{setTag(n);n.el.querySelector('.bob').i
 const STAFF=[['principal','pr','校長來到星星小學了！'],['equip','pe','體育老師來上班了！'],['guardhouse','gd',()=>callOf('gd')+'來上班了！'],['health','nurse',()=>callOf('nurse')+'來保健室上班了！'],['recycle','clean',()=>callOf('clean')+'來幫忙打掃了！']];
 let staffN={};
 const hasB=t=>S.campus.buildings.some(b=>b.type===t);
-const crowdN=()=>npcs.filter(n=>!n.staff);
+const crowdN=()=>npcs.filter(n=>!n.staff&&n.p.ti===undefined);
 function spawn(p,announce){let n;if(announce){const g=gatePt();n=makeNPC(p,g.x+(Math.random()*20-10),g.y)}else{const q=randLandPx();n=makeNPC(p,q.x,q.y)}if(goesIn(n,phaseNow))sendToClass(n,npcs.length);return n}
+/* 3.00 人數：學生上限自訂（最多 150），調低時多的同學揹書包從校門走出去，調高時新同學分批從校門走進來 */
+let peopleReady=false,wave=false,teachN=[];
+const activeCrowd=()=>crowdN().filter(n=>!n.leaving);
+function removeNPC(n){n.el.remove();const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);teachN=teachN.filter(x=>x!==n)}
+function startLeave(n){n.leaving=true;n.speed0=n.speed0||n.speed;n.speed=n.speed0*1.6;clearAct(n);n.el.style.opacity=1;n.target=null;const g=gatePt();n.tx=g.x+(Math.random()*24-12);n.ty=g.y;n.state='walk';n.el.querySelector('.ic').textContent='🎒';n.leaveBy=performance.now()+22000}
+function finishLeave(n){if(n.gone)return;n.gone=true;n.el.style.opacity=0;setTimeout(()=>removeNPC(n),450)}
+function unleave(n){n.leaving=false;if(n.speed0)n.speed=n.speed0;n.el.querySelector('.ic').textContent='';go(n)}
+function crowdTick(){
+  if(!peopleReady||view!=='campus')return;
+  const want=Math.min(S.maxPpl,population()),live=crowdN().filter(n=>!n.gone),bySi={};live.forEach(n=>bySi[n.p.si]=n);
+  const miss=[];for(let i=0;i<want;i++){const n=bySi[i];if(!n||n.leaving)miss.push(i)}
+  const extra=live.filter(n=>!n.leaving&&n.p.si>=want).sort((x,y)=>y.p.si-x.p.si);
+  const batch=Math.max(3,Math.ceil(Math.max(miss.length,extra.length)/10));
+  if(miss.length){
+    if(!wave){wave=true;toast(`有 ${miss.length} 位新同學來上學了！`)}
+    miss.slice(0,batch).forEach(i=>{const n=bySi[i];if(n)unleave(n);else spawn(stuAt(i),true)});
+  }else wave=false;
+  extra.slice(0,batch).forEach(startLeave);
+  renderCbar();
+}
+setInterval(crowdTick,1200);
+function syncTeachers(instant){
+  const want=classrooms().length,act=teachN.filter(n=>!n.leaving);
+  while(act.length<want){
+    const lv=teachN.find(n=>n.leaving&&!n.gone);if(lv){unleave(lv);act.push(lv);continue}
+    const i=teachN.filter(n=>!n.gone).length,n=spawn(teaP(i),!instant);n.teacher=true;teachN.push(n);act.push(n);
+    if(!instant)setTimeout(()=>toast(`${npcName(n)||labelOf(n.p)}來了！`),900);
+  }
+  while(act.length>want){const n=act.pop();if(instant)removeNPC(n);else startLeave(n)}
+}
 function syncPeople(announce){
-  const n=Math.min(S.maxPpl,population()),before=crowdN().length;
-  while(crowdN().length<n)spawn(ROLES[crowdN().length],announce);
-  while(crowdN().length>n){const x=crowdN().at(-1);x.el.remove();npcs.splice(npcs.indexOf(x),1)}
+  if(!peopleReady){const want=Math.min(S.maxPpl,population());while(crowdN().length<want)spawn(stuAt(crowdN().length),false);syncTeachers(true);peopleReady=true}
+  else{syncTeachers(false);crowdTick()}
   if(!staffN.me){const y=spawn({role:'me'},false);y.staff=true;staffN.me=y}
   STAFF.forEach(([bt,role,msg],k)=>{const x=staffN[role];
     if(!hasB(bt)&&x){x.el.remove();npcs.splice(npcs.indexOf(x),1);delete staffN[role]}
     else if(hasB(bt)&&!x){const y=spawn({role},announce);y.staff=true;staffN[role]=y;if(announce)setTimeout(()=>toast(typeof msg==='function'?msg():msg),900+k*300)}
   });
-  if(announce&&n>before){
-    const got=ROLES.slice(before,n);
-    if(got.some(p=>p.role==='mt'))setTimeout(()=>toast(labelOf(ROLES.find(p=>p.role==='mt'))+'來了！'),900);
-    else setTimeout(()=>toast(`有 ${n-before} 位新同學來上學了！`),900);
-  }
   renderCbar();
 }
 function renderCbar(){
-  const pop=population(),n=Math.min(S.maxPpl,pop),t=(n>0?1:0)+(n>15?1:0),st=Object.keys(staffN).length;
+  const pop=population(),t=classrooms().length,st=Object.keys(staffN).length;
   const per=periodNow(),f=x=>x[0]+':'+pad(x[1]),raw=curPhase();
   const status=phaseNow==='class'?`<span class="bell">上課中${per&&!forcePhase?` ${tshow(per[0])}–${tshow(per[1])}`:''}</span>`:phaseNow==='lunch'?`<span class="bell">午休時間 ${tshow(S.schedule.lunch[0])}–${tshow(S.schedule.lunch[1])}</span>`:raw!=='free'?`<span class="bell off">${raw==='class'?'上課':'午休'}時間（還沒有教室）</span>`:'<span class="bell off">下課時間</span>';
-  $('#pop').innerHTML=`${status}<b>全校 ${pop+st} 人</b>　老師 ${t}・學生 ${n-t}${staffN.pr?'・校長 1':''}${staffN.pe?'・體育老師 1':''}${staffN.gd?'・警衛 1':''}${staffN.nurse?'・護理師 1':''}${staffN.clean?'・清潔工 1':''}${pop>S.maxPpl?`（學生老師畫面顯示 ${S.maxPpl} 人）`:''}`;
+  $('#pop').innerHTML=`${status}<b>全校 ${pop+t+st} 人</b>　老師 ${t}・學生 ${pop}${staffN.pr?'・校長 1':''}${staffN.pe?'・體育老師 1':''}${staffN.gd?'・警衛 1':''}${staffN.nurse?'・護理師 1':''}${staffN.clean?'・清潔工 1':''}${pop>S.maxPpl?`（學生畫面顯示 ${S.maxPpl} 人）`:''}`;
   renderInc();
   if($('#clsbtn'))$('#clsbtn').textContent=({class:'測試：上課',lunch:'測試：午休',free:'測試：下課'})[forcePhase]||'時間：依時鐘';
 }
@@ -860,7 +894,24 @@ function renderCampus(){mapEl.querySelectorAll('.bld').forEach(x=>x.remove());S.
 const INSIDE=['classroom','library','office','principal','sportscenter','health','auditorium','equip'];
 const EXIT_ICON={library:'📖',sportscenter:'💪',health:'🩹',auditorium:'🎵',equip:'⚽'};
 const ROLE_OK={office:['ft','mt'],principal:['pr'],guardhouse:['gd'],recycle:['clean'],equip:['pe'],pool:['g','b','ft','mt','pe','me'],turf:[]};
+/* 有名字的同學：常常跑去找我的角色，一起玩 */
+function aimAt(n,b){const c=CAT[b.type],x0=b.c*CELL,y0=b.r*CELL,W=c.w*CELL,H=c.h*CELL;
+    if(INSIDE.includes(b.type)){n.tx=x0+W/2;n.ty=y0+H-2}
+    else if(b.type==='gate'){n.tx=x0+(Math.random()<.5?14:W-14);n.ty=y0+H-2}
+    else if(b.type==='guardhouse'){n.tx=x0+W/2+16;n.ty=y0+H+4}
+    else if(b.type==='recycle'){n.tx=x0+W/2+(Math.random()*40-20);n.ty=y0+H+6}
+    else if(['court','sandbox','playground','track','pool'].includes(b.type)){n.tx=x0+22+Math.random()*(W-44);n.ty=y0+34+Math.random()*(H-44)}
+    else{n.tx=x0+W/2+(Math.random()<.5?-24:24);n.ty=y0+H-2}
+    n.target=b}
+function followMe(n){const m=staffN.me;if(!m||!isFriend(n)||Math.random()>=.4)return false;
+  const mb=m.target&&S.campus.buildings.includes(m.target)?m.target:null;
+  if(mb&&mb.type!=='classroom'&&(!ROLE_OK[mb.type]||ROLE_OK[mb.type].includes(n.p.role)))aimAt(n,mb);
+  else{n.target=null;n.tx=m.tx+(Math.random()<.5?-26:26);n.ty=m.ty+(Math.random()*12-6)}
+  n.friendGo=true;return true}
+const FRIEND_LINES=nm=>[`${nm}，一起玩！`,'等等我～',`${nm}，我來了！`,'我們是好朋友！','一起去玩吧！'];
+function bubble(n,text){let b=n.el.querySelector('.say');if(!b){b=document.createElement('div');b.className='say';n.el.appendChild(b)}b.textContent=text;n.say=true;clearTimeout(n.sayT);n.sayT=setTimeout(()=>{b.remove();n.say=false},2400)}
 function pickTarget(n){
+  if(followMe(n))return;
   const r=n.p.role;
   let bs=S.campus.buildings.filter(b=>b.type!=='gate'&&(!ROLE_OK[b.type]||ROLE_OK[b.type].includes(r)));
   if(r==='gd'){const g=S.campus.buildings.filter(b=>b.type==='guardhouse'||b.type==='gate');if(Math.random()<.75)bs=g}
@@ -869,20 +920,12 @@ function pickTarget(n){
   if(r==='clean'&&hasB('recycle')&&Math.random()<.35)bs=S.campus.buildings.filter(b=>b.type==='recycle');
   if(r==='pr'&&hasB('principal')&&Math.random()<.4)bs=S.campus.buildings.filter(b=>b.type==='principal');
   if((r==='ft'||r==='mt')&&hasB('office')&&Math.random()<.35)bs=S.campus.buildings.filter(b=>b.type==='office');
-  if(bs.length&&Math.random()<.7){
-    const b=bs[Math.floor(Math.random()*bs.length)],c=CAT[b.type],x0=b.c*CELL,y0=b.r*CELL,W=c.w*CELL,H=c.h*CELL;
-    if(INSIDE.includes(b.type)){n.tx=x0+W/2;n.ty=y0+H-2}
-    else if(b.type==='gate'){n.tx=x0+(Math.random()<.5?14:W-14);n.ty=y0+H-2}
-    else if(b.type==='guardhouse'){n.tx=x0+W/2+16;n.ty=y0+H+4}
-    else if(b.type==='recycle'){n.tx=x0+W/2+(Math.random()*40-20);n.ty=y0+H+6}
-    else if(['court','sandbox','playground','track','pool'].includes(b.type)){n.tx=x0+22+Math.random()*(W-44);n.ty=y0+34+Math.random()*(H-44)}
-    else{n.tx=x0+W/2+(Math.random()<.5?-24:24);n.ty=y0+H-2}
-    n.target=b;
-  }else{n.target=null;const q=randLandPx();n.tx=q.x;n.ty=q.y}
+  if(bs.length&&Math.random()<.7)aimAt(n,bs[Math.floor(Math.random()*bs.length)]);
+  else{n.target=null;const q=randLandPx();n.tx=q.x;n.ty=q.y}
 }
 function setAct(n,icon,cls,ms,t){n.state='act';n.until=t+ms;n.el.querySelector('.ic').textContent=icon;if(cls){n.el.classList.add(cls);n.cls=cls}}
 function clearAct(n){n.el.querySelector('.ic').textContent='';if(n.cls){n.el.classList.remove(n.cls);n.cls=null}}
-function go(n){clearAct(n);if(goesIn(n,phaseNow)&&sendToClass(n,npcs.indexOf(n)))return;pickTarget(n);n.state='walk'}
+function go(n){if(n.leaving){startLeave(n);return}clearAct(n);if(goesIn(n,phaseNow)&&sendToClass(n,npcs.indexOf(n)))return;pickTarget(n);n.state='walk'}
 /* school day: class / lunch / free */
 let forcePhase=null,phaseNow='free',classInit=false,lastCheck=0;
 const mins=d=>d.getHours()*60+d.getMinutes();
@@ -892,7 +935,10 @@ function clockPhase(){const m=mins(new Date()),L=S.schedule.lunch;return periodN
 const curPhase=()=>forcePhase||clockPhase();
 const goesIn=(n,ph)=>ph==='class'?['ft','mt','g','b','me'].includes(n.p.role):ph==='lunch'?['g','b','me'].includes(n.p.role):false;
 const classrooms=()=>S.campus.buildings.filter(b=>b.type==='classroom');
-function sendToClass(n,i){const cr=classrooms();if(!cr.length)return false;const b=cr[Math.max(0,i)%cr.length];clearAct(n);n.el.style.opacity=1;n.target=b;n.tx=b.c*CELL+CELL+(Math.random()*16-8);n.ty=(b.r+2)*CELL-2;n.state='toClass';return true}
+/* 老師進自己的教室；我的角色和有名字的同學在第一間教室；其他同學平均分配 */
+const isFriend=n=>n.p.si!==undefined&&!!S.names[n.p.key];
+const clsIdx=(n,i)=>n.p.ti!==undefined?n.p.ti:(n.p.role==='me'||isFriend(n))?0:n.p.si!==undefined?n.p.si:i;
+function sendToClass(n,i){if(n.leaving)return false;const cr=classrooms();if(!cr.length)return false;const b=cr[Math.max(0,clsIdx(n,i))%cr.length];clearAct(n);n.el.style.opacity=1;n.target=b;n.tx=b.c*CELL+CELL+(Math.random()*16-8);n.ty=(b.r+2)*CELL-2;n.state='toClass';return true}
 let AC=null;
 document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
 function chime(){if(!AC)return;try{const notes=[659.25,523.25,587.33,392,392,587.33,659.25,523.25];let t=AC.currentTime+.05;notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+1.4);t+=i===3?.9:.55})}catch(e){}}
@@ -902,10 +948,11 @@ function phaseCheck(t){
   const first=!classInit;classInit=true;phaseNow=ph;
   mapEl.classList.toggle('inclass',ph==='class');mapEl.classList.toggle('lunch',ph==='lunch');
   if(!first){const bell=hasB('clocktower');if(bell)chime();toast(ph==='class'?(bell?'噹噹噹～上課了！':'上課了！'):ph==='lunch'?'午休時間，同學回教室吃飯、睡午覺':(bell?'噹噹噹～下課囉！':'下課囉！'))}
-  npcs.forEach((n,i)=>{const inside=n.state==='class'||n.state==='toClass';if(goesIn(n,ph)){if(!inside)sendToClass(n,i)}else if(inside){n.el.style.opacity=1;clearAct(n);n.state='act';n.until=t+i*150}});
+  npcs.forEach((n,i)=>{if(n.leaving)return;const inside=n.state==='class'||n.state==='toClass';if(goesIn(n,ph)){if(!inside)sendToClass(n,i)}else if(inside){n.el.style.opacity=1;clearAct(n);n.state='act';n.until=t+i*150}});
   renderCbar();
 }
 function arrive(n,t){
+  if(n.friendGo){n.friendGo=false;const m=staffN.me;if(m&&Math.hypot(m.x-n.x,m.y-n.y)<110&&Math.random()<.6)bubble(n,pick(FRIEND_LINES(npcName(m)||'小星星')))}
   const b=n.target;
   if(!b){if(n.p.role==='clean')setAct(n,'🧹','dig',2600,t);else setAct(n,n.p.role==='pr'?'👋':'',null,700+Math.random()*1400,t);return}
   if(n.p.role==='clean'&&b.type!=='recycle'&&Math.random()<.6){setAct(n,'🧹','dig',2600,t);return}
@@ -950,7 +997,8 @@ function advance(n,dt,sp){
   const v=Math.min(d,sp*dt);n.x+=dx/d*v;n.y+=dy/d*v;if(Math.abs(dx)>1)n.flip=dx<0;return false;
 }
 function step(n,dt,t){
-  if(n.state==='toClass'||n.state==='walk'){if(advance(n,dt,n.speed*(n.state==='toClass'?1.3:1))){if(n.state==='toClass'){n.state='class';n.el.style.opacity=0}else arrive(n,t)}}
+  if(n.leaving&&t>n.leaveBy)finishLeave(n);
+  if(n.state==='toClass'||n.state==='walk'){if(advance(n,dt,n.speed*(n.state==='toClass'?1.3:1))){if(n.leaving)finishLeave(n);else if(n.state==='toClass'){n.state='class';n.el.style.opacity=0}else arrive(n,t)}}
   else if(n.state==='class'){}
   else if(n.state==='run'){n.ang+=dt*1.5;const nx=n.cx+n.rx*Math.cos(n.ang),ny=n.cy+n.ry*Math.sin(n.ang);n.flip=nx<n.x;n.x=nx;n.y=ny;if(t>n.until)go(n)}
   else if(n.state==='inside'){if(t>n.until){n.el.style.opacity=1;if(n.target&&EXIT_ICON[n.target.type])setAct(n,EXIT_ICON[n.target.type],null,1600,t);else go(n)}}
@@ -1039,19 +1087,19 @@ function nameSheet(n){
 }
 function saveName(v){const n=nameTarget;if(!n)return;if(n.p.role==='me')S.me.name=v;else{const k=lookKey(n.p);if(v)S.names[k]=v;else delete S.names[k]}save();refreshPeople();closeSheet();toast(v?`好的，叫「${v}」！`:'已清除名字')}
 /* 造型設定（自己、同學、大人） */
-const ME_DEF={name:'',sex:'g',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'};
+const ME_DEF={name:'',sex:'g',lash:'1',hair:'pony',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:'#ff9e7a',bot:'skirt',bc:'#ff8fb8'};
 let avDraft=null,avT=null,avReset=false;
 function lookDefault(t){
   if(t.kind==='me')return Object.assign({},ME_DEF);
-  if(t.kind==='stu'){const g=(t.sex||DEF_SEX(t.p.role))==='g';return {sex:g?'g':'b',hair:g?'pony':'short',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:t.p.shirt||'#ff9e7a',bot:g?'skirt':'shorts',bc:g?'#ff8fb8':'#3d6fd1'}}
+  if(t.kind==='stu'){const g=(t.sex||DEF_SEX(t.p.role))==='g';return {sex:g?'g':'b',hair:g?'pony':'short',hc:'#3b2a20',skin:'#ffd9b8',top:'tee',tc:t.p.shirt||'#ff9e7a',bot:g?'skirt':'shorts',bc:g?'#ff8fb8':'#3d6fd1',lash:'1'}}
   const sx=t.sex||DEF_SEX(t.p.role);
-  return {sex:sx,hair:adultHair(t.p.role,sx),hc:t.p.role==='pr'?'#bbbbbb':'#3b2a20',skin:'#ffd9b8',uc:ROLE_UC[t.p.role],beard:t.p.role==='pr'&&sx==='b',blush:false};
+  return {sex:sx,hair:adultHair(t.p.role,sx),hc:t.p.role==='pr'?'#bbbbbb':'#3b2a20',skin:'#ffd9b8',uc:(t.p.role==='ft'||t.p.role==='mt')?ROLE_UC[sx==='g'?'ft':'mt']:ROLE_UC[t.p.role],beard:t.p.role==='pr'&&sx==='b',blush:false,lash:'1'};
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 隨機造型：依目前性別來配，偶爾抽到別的 */
 function lookRandom(t,sex){const g=sex==='g',ad=t.kind==='adult',odd=Math.random()<.15;
   const hairs=odd?AV_HAIR.map(h=>h[0]).filter(h=>ad||h!=='bald'):g?['long','pony','twin','bun','bob']:(ad?['short','short','short','bald']:['short']);
-  const r={sex,hair:pick(hairs),hc:pick(ad?['#bbbbbb',...AV_HC]:AV_HC),skin:pick(AV_SKIN)};
+  const r={sex,hair:pick(hairs),hc:pick(ad?['#bbbbbb',...AV_HC]:AV_HC),skin:pick(AV_SKIN),lash:pick(['1','1','2','2','0'])};
   if(ad)return Object.assign(r,{uc:pick([ROLE_UC[t.p.role],...AV_CL]),beard:!g&&Math.random()<(t.p.role==='pr'?.7:.35),blush:g&&Math.random()<.5});
   const bots=Math.random()<.15?['shorts','pants','skirt']:g?['skirt','skirt','shorts','pants']:['shorts','pants'];
   return Object.assign(r,{top:pick(AV_TOP)[0],tc:pick(AV_CL),bot:pick(bots),bc:pick(AV_CL)})}
@@ -1060,9 +1108,9 @@ function switchSex(d,t,nx){const old=d.sex||(t.kind==='me'?'g':DEF_SEX(t.p.role)
   const dOld=t.kind==='me'?lookDefault({kind:'stu',p:{role:old}}):lookDefault(Object.assign({},t,{sex:old})),dNew=t.kind==='me'?lookDefault({kind:'stu',p:{role:nx}}):lookDefault(Object.assign({},t,{sex:nx}));
   if(d.hair===dOld.hair)d.hair=dNew.hair;
   if(t.kind!=='adult'){if(d.bot===dOld.bot){d.bot=dNew.bot;if(d.bc===dOld.bc)d.bc=dNew.bc}}
-  else if(t.p.role==='pr'&&nx==='b'&&old==='g'&&d.hair==='bald')d.beard=true;
+  else{if(t.p.role==='pr'&&nx==='b'&&old==='g'&&d.hair==='bald')d.beard=true;if(d.uc===dOld.uc)d.uc=dNew.uc}
   d.sex=nx}
-function openLook(n,nmOverride){avT=targetOf(n);avT.n=n;const cur=avT.kind==='me'?S.me:(S.looks[avT.key]||lookDefault(avT));avDraft=JSON.parse(JSON.stringify(cur));if(!avDraft.sex)avDraft.sex=avT.kind==='me'?'g':DEF_SEX(avT.p.role);avDraft.name=nmOverride!==undefined?nmOverride:(n.el?npcName(n):(S.me.name||''));avReset=false;avatarSheet()}
+function openLook(n,nmOverride){avT=targetOf(n);avT.n=n;const cur=avT.kind==='me'?S.me:(S.looks[avT.key]||lookDefault(avT));avDraft=JSON.parse(JSON.stringify(cur));if(!avDraft.sex)avDraft.sex=avT.kind==='me'?'g':DEF_SEX(avT.p.role);if(avDraft.lash===undefined)avDraft.lash='1';avDraft.name=nmOverride!==undefined?nmOverride:(n.el?npcName(n):(S.me.name||''));avReset=false;avatarSheet()}
 function avatarSheet(){
   const d=avDraft,t=avT,ad=t.kind==='adult';
   const sw=(list,key)=>`<div class="swatches">${list.map(c=>`<button class="swc ${d[key]===c?'on':''}" style="background:${c}" data-pa="avset" data-k="${key}" data-v="${c}" aria-label="顏色"></button>`).join('')}</div>`;
@@ -1074,7 +1122,7 @@ function avatarSheet(){
   <div class="row" style="justify-content:center;margin:0 0 6px"><button class="sbtn" data-pa="avrand">🎲 隨機造型</button><button class="sbtn" data-pa="avreset">↺ 恢復預設</button></div>
   <label class="field"><span>名字</span><input class="tx" id="avNm" maxlength="8" value="${esc(d.name||'')}" placeholder="${t.kind==='me'?esc(S.child.name||''):'還沒取名字'}"></label>
   <div class="field"><span>性別</span>${ch([['g','女生'],['b','男生']],'sex')}</div>
-  <div class="field"><span>髮型</span>${ch(AV_HAIR,'hair')}</div><div class="field"><span>髮色</span>${sw(ad?['#bbbbbb',...AV_HC]:AV_HC,'hc')}</div>
+  ${d.sex==='g'?`<div class="field"><span>睫毛</span>${ch([['0','無'],['1','睫毛1'],['2','睫毛2']],'lash')}</div>`:''}<div class="field"><span>髮型</span>${ch(AV_HAIR,'hair')}</div><div class="field"><span>髮色</span>${sw(ad?['#bbbbbb',...AV_HC]:AV_HC,'hc')}</div>
   <div class="field"><span>膚色</span>${sw(AV_SKIN,'skin')}</div>
   ${ad&&d.sex==='b'?`<div class="field"><span>鬍子</span>${ch([['1','有'],['0','沒有']],'beardS')}</div>`:''}${ad&&d.sex==='g'?`<div class="field"><span>腮紅</span>${ch([['1','有'],['0','沒有']],'blushS')}</div>`:''}
   ${ad?`<div class="field"><span>制服顏色</span><p class="note" style="font-size:13px;margin:0">制服款式固定，第一個是原本的顏色${['gd','pe','clean','nurse'].includes(t.p.role)?'；戴帽子時只看得到後面的頭髮':''}</p>${sw(ucList,'uc')}</div>`:`<div class="field"><span>上衣</span>${ch(AV_TOP,'top')}${sw(AV_CL,'tc')}</div><div class="field"><span>下身</span>${ch(AV_BOT,'bot')}${sw(AV_CL,'bc')}</div>`}
@@ -1517,8 +1565,9 @@ function pReview(){
   $('#p-review').querySelectorAll('[data-rv]').forEach(t=>t.oninput=()=>{const o=S.reviews[wk]||(S.reviews[wk]={});o[t.dataset.rv]=t.value;save()});
 }
 /* settings */
-const APP_VERSION='2.05';
+const APP_VERSION='3.00';
 const CHANGELOG=[
+  {v:'3.00',date:'2026-12-29',kind:'大改版',items:['老師改成每蓋一間教室來一位，男女隨機；老師上課時進自己的教室，不算在學生人數裡','學生最多顯示人數改成自訂，最多 150 位','調低人數時，多的同學揹書包從校門走出去；調高時，新同學分批從校門走進來','有名字的同學比較常跑去找我的角色一起玩，上課也跟我的角色同一間教室','女生的睫毛可以選：無、睫毛1、睫毛2','老師的制服跟著性別','名字和造型的資料換成新的記法（退回 2.x 版，名字會對錯人）']},
   {v:'2.05',date:'2026-12-21',kind:'小改版',items:['修正：往上擴建的草皮上，蓋的設施和走過的人物會被草皮蓋住、看不到','人物會沿著草地和草皮走，不再抄捷徑走過沒蓋草皮的空地','拆掉草皮讓土地斷開時，孤島上的人物會被困在孤島上']},
   {v:'2.04',date:'2026-12-11',kind:'小改版',items:['鬍子改成只在嘴上的濃密鬍，微微蓋住嘴巴上緣（取代原本的絡腮鬍）']},
   {v:'2.03',date:'2026-12-11',kind:'小改版',items:['學生、我的角色、老師和所有職員都可以設定性別（女生／男生），取代原本的「游泳時穿」，泳衣會跟著性別','女生臉上有睫毛；女生大人可以加腮紅，男生大人可以加鬍子','新增「光頭」髮型','隨機造型會依性別來配，偶爾抽到別的；自己挑選時選項全部開放','換性別時，沒改過的頭髮和下身會換成新性別的預設，自己改過的會保留','校長：男校長預設光頭、白髮、鬍子；女校長預設灰白丸子頭、紅絲巾；眼鏡和西裝不變','稱呼跟著性別：警衛叔叔／阿姨、護理師叔叔／阿姨、清潔工伯伯／婆婆、女老師／男老師']},
@@ -1559,7 +1608,7 @@ function pSet(){
     +`<div class="pcard"><h3>已發的校園收益</h3>${ch.map(([k,v])=>{const d=new Date(k.slice(2)+'T12:00:00'),e=new Date(d);e.setDate(d.getDate()+6);return `<div class="prow"><div class="grow">${d.getMonth()+1}/${d.getDate()}–${e.getMonth()+1}/${e.getDate()} 那週</div>${v>0?`<b class="ok">+${v} ★</b>`:'<span class="no">沒有收益</span>'}</div>`}).join('')||'<p class="note">還沒有結算過校園收益。</p>'}</div>`}).join('')||'<p class="note">還沒有拿過全週獎勵。</p>'}</div>`}
   else if(pSub==='schedule'){const P=S.schedule.periods;h+=back+`<div class="pcard"><h3>上課時間</h3>`+P.map((p,i)=>`<div class="prow sched"><b>第 ${i+1} 節</b><input type="time" value="${p[0]}" data-per="${i}" data-e="0"><span>–</span><input type="time" value="${p[1]}" data-per="${i}" data-e="1"><button class="sbtn red" data-pa="pdel" data-i="${i}" aria-label="刪除第 ${i+1} 節">✕</button></div>`).join('')+`<button class="sbtn" data-pa="padd" style="margin-top:10px">＋ 加一節</button></div><div class="pcard"><h3>午休時間</h3><div class="prow sched"><b>午休</b><input type="time" value="${S.schedule.lunch[0]}" data-lun="0"><span>–</span><input type="time" value="${S.schedule.lunch[1]}" data-lun="1"></div><p class="note" style="font-size:13px">其餘時間都是下課。蓋了鐘塔才會響鐘聲。</p><button class="sbtn" data-pa="pdef">恢復預設時間</button></div>`}
   else if(pSub==='child'){h+=back+`<div class="pcard"><h3>孩子資料</h3><label class="field"><span>名字（孩子畫面的問候會用到）</span><input class="tx" id="cName" value="${esc(S.child.name)}" maxlength="10"></label><button class="sbtn pri" data-pa="cname">儲存名字</button></div>${CLOUD&&CLOUD.ready?'':`<div class="pcard"><h3>家長密碼</h3><label class="field"><span>新密碼（4 位數字）</span><input class="pin-in" id="pin1" inputmode="numeric" maxlength="4"></label><label class="field"><span>再輸入一次</span><input class="pin-in" id="pin2" inputmode="numeric" maxlength="4"></label><button class="sbtn pri" data-pa="cpin">更改密碼</button></div>`}`}
-  else if(pSub==='campus'){h+=back+`<div class="pcard"><h3>畫面最多顯示人數</h3><label class="field"><span>學生和老師最多顯示幾人</span><select id="maxP">${[10,15,20,25,30,35,40,45,50,60].map(v=>`<option ${v===S.maxPpl?'selected':''}>${v}</option>`).join('')}</select></label><p class="note" style="font-size:13px">出現順序：女老師 → 14 位學生 → 男老師（第 16 位），之後都是學生。校長、體育老師、警衛、護理師、清潔工由各自的設施帶來，另外算，不包含在這個人數內。人數多時舊手機可能會變慢。</p><button class="sbtn pri" data-pa="maxp">儲存</button></div>`}
+  else if(pSub==='campus'){h+=back+`<div class="pcard"><h3>學生最多顯示人數</h3><label class="field"><span>學生最多顯示幾人（1–150）</span><input class="tx" id="maxP" type="number" inputmode="numeric" min="1" max="150" value="${S.maxPpl}"></label><p class="note" style="font-size:13px">實際能來幾位學生，要看蓋的設施能容納多少，這裡只是上限。調低時，多的同學會揹書包從校門走出去；調高時，新同學會分批從校門走進來。老師跟著教室來（每間教室一位），校長、體育老師、警衛、護理師、清潔工由各自的設施帶來，都不算在這個人數裡。超過 100 人時，舊手機可能會變慢。</p><button class="sbtn pri" data-pa="maxp">儲存</button></div>`}
   else if(pSub==='test'){h+=back+`<div class="pcard"><h3>測試工具</h3><p class="note" style="font-size:13px">讓你不用等時間就能看到效果，不會記入每週復盤。</p><div class="row" style="justify-content:flex-start"><button class="sbtn" data-pa="t10">+10 星星</button></div><h3 style="margin-top:12px">上課狀態</h3><div class="chips">${[[null,'依時鐘'],['class','上課'],['lunch','午休'],['free','下課']].map(([v,l])=>`<button class="chip ${forcePhase===v?'on':''}" data-pa="phase" data-v="${v||''}">${l}</button>`).join('')}</div></div>`}
   else if(pSub==='version'){h+=back+`<div class="pcard" style="text-align:center"><small class="note">目前版本</small><div class="bigcode" style="letter-spacing:.05em">${APP_VERSION}</div><p class="note" style="font-size:13px">小改版：1.01、1.02…；大改版：2.00、3.00…</p></div><div class="pcard"><h3>修改紀錄</h3>`+CHANGELOG.map(c=>`<div class="prow" style="align-items:flex-start"><b style="width:56px;flex:none">${c.v}</b><div class="grow"><b>${c.kind}</b><small>${c.date}</small><ul style="margin:6px 0 0;padding-left:18px;font-size:14px">${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div></div>`).join('')+`</div>`}
   else if(pSub==='reset'){h+=back+`<div class="pcard"><h3>清除資料</h3><p class="note">會清掉所有打卡紀錄、星星和校園，回到只有校門的新校園。習慣和獎勵清單、密碼也會回到預設。</p><button class="sbtn red" data-pa="reset1">清除資料…</button></div>`}
@@ -1663,7 +1712,7 @@ function pAction(t){
   else if(a==='pdef'){S.schedule=JSON.parse(JSON.stringify(DEF_SCHED));save();pSet();toast('已恢復預設時間')}
   else if(a==='cname'){const v=$('#cName').value.trim();if(!v)return;S.child.name=v;save();toast('已儲存名字')}
   else if(a==='cpin'){const p1=$('#pin1').value,p2=$('#pin2').value;if(!/^\d{4}$/.test(p1)){toast('密碼要是 4 位數字');return}if(p1!==p2){toast('兩次輸入不一樣');return}S.pin=p1;save();$('#pin1').value=$('#pin2').value='';toast('密碼已更改')}
-  else if(a==='maxp'){S.maxPpl=Number($('#maxP').value);save();toast('已儲存，回到孩子畫面就會更新')}
+  else if(a==='maxp'){const v=Math.round(Number($('#maxP').value));if(!(v>=1&&v<=150)){toast('請輸入 1 到 150');return}S.maxPpl=v;save();toast('已儲存，回到孩子畫面就會更新')}
   else if(a==='t10'){S.stars+=10;save();renderStars();toast('測試用：多了 10 顆星星')}
   else if(a==='phase'){forcePhase=t.dataset.v||null;phaseCheck(performance.now());pSet()}
   else if(a==='reset1'){if(!resetArm2){resetArm2=true;t.textContent='再按一次，確定清除';return}
@@ -1708,7 +1757,7 @@ function syncPush(){
 }
 function applyRemote(d){
   const prevCampus=JSON.stringify(S.campus.buildings),log=S.starLog;
-  S=ensure(fromCloud(d));S.starLog=log;setBase();
+  migLog=[];S=ensure(fromCloud(d));S.starLog=log;setBase();fixMigBase();
   renderStars();
   if(JSON.stringify(S.campus.buildings)!==prevCampus&&!mode){mapEl.querySelectorAll('.bld').forEach(x=>x.remove());S.campus.buildings.forEach(b=>mapEl.appendChild(bldEl(b)));syncPeople(false);startHint()}
   const ae=document.activeElement,typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);
@@ -1724,7 +1773,7 @@ function subscribe(fid){
     if(!me){leaveFamily('這台裝置已經被移出家庭');return}
     CLOUD.role=me.role;CLOUD.fam={inviteCode:d.inviteCode,members:d.members||{}};
     if(!CLOUD.ready){
-      S=ensure(fromCloud(d));setBase();CLOUD.ready=true;CLOUD.busy=false;hideOnb();
+      migLog=[];S=ensure(fromCloud(d));setBase();fixMigBase();CLOUD.ready=true;CLOUD.busy=false;hideOnb();
       npcs.splice(0).forEach(n=>n.el.remove());staffN={};classInit=false;phaseNow='free';
       renderCampus();renderAll();show('today');setTimeout(settleIncome,800);
       if(me.role==='parent')enterParent();else document.body.classList.remove('pmode');
